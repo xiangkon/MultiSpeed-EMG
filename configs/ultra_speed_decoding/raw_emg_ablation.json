@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "method_version": "ultra_raw_emg_ablation_v1_rad_s",
+  "baseline_study": "outputs/ULTra-MoCap/speed_decoding/experiments/training_speed/study_cnn_lstm_rad_s_20261211_235941/manifest.json",
+  "output_root": "outputs/ULTra-MoCap/speed_decoding/experiments/raw_emg_ablation",
+  "conditions": ["slow", "normal", "fast", "mixed"],
+  "models": {
+    "TD": {"features_per_muscle": 3, "scaler": "baseline_feature_by_muscle"},
+    "Raw": {"features_per_muscle": 20, "scaler": "training_only_per_muscle_equal_speed"}
+  },
+  "raw_variance_floor_uv2": 1e-20,
+  "statistics": {
+    "alternative": "greater",
+    "alpha": 0.05,
+    "bootstrap_resamples": 10000,
+    "seed": 20261211,
+    "minimum_supplementary_pairs": 8
+  }
+}

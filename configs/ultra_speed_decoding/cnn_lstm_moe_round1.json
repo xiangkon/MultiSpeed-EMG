@@ -1,0 +1,18 @@
+{
+  "version": "moe_round1_v1",
+  "speed_loss_run": "outputs/ULTra-MoCap/cnn_lstm_speed_loss/round1_v1_20261216_154202",
+  "output_root": "outputs/ULTra-MoCap/cnn_lstm_moe",
+  "report_name": "MoE第一轮实验评估报告.md",
+  "subjects": ["P03", "P04", "P07", "P09", "P10", "P13"],
+  "seeds": [0, 1],
+  "models": ["M0", "M1", "M2", "M3", "M4"],
+  "wide_hidden": 112,
+  "gate_hidden": 16,
+  "experts": 3,
+  "auxiliary_factor": 0.05,
+  "improvement_threshold": 0.05,
+  "minimum_improved": 4,
+  "workers": 6,
+  "device": "cuda",
+  "reference_configs": ["L1-P10", "L3-A2", "L4-A2"]
+}

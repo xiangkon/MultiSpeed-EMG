@@ -1,0 +1,26 @@
+{
+  "method_version": "td_window_screen_v1",
+  "data_version": "ultra_td_window_common_v1",
+  "reference_study": "outputs/ULTra-MoCap/speed_decoding/experiments/training_speed/study_cnn_lstm_rad_s_20261211_235941/manifest.json",
+  "output_root": "outputs/ULTra-MoCap/window_length_screening",
+  "subjects": ["P03", "P04", "P07", "P09", "P10", "P13"],
+  "seeds": [0, 1],
+  "window_ms": {"W100": 100, "W200": 200, "W400": 400, "W600": 600},
+  "subwindow_ms": 10,
+  "stride_ms": 20,
+  "target_unit": "rad/s",
+  "expected_parameters": 115457,
+  "normalization": "unique_physical_training_subwindows_equal_weight",
+  "training": {
+    "optimizer": "adam",
+    "learning_rate": 0.000148,
+    "batch_size": 64,
+    "updates": 5000,
+    "validation_interval": 50,
+    "gradient_clip": 1,
+    "dropout": 0.2,
+    "selection": "minimum_equal_speed_validation_mse"
+  },
+  "device": "cuda",
+  "workers": 6
+}

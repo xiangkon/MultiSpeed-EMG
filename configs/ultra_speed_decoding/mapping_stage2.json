@@ -1,0 +1,40 @@
+{
+  "method_version": "mapping_stage2_v1",
+  "window_run": "outputs/ULTra-MoCap/window_length_screening/td_window_screen_v1_20261216_194649",
+  "feature_run": "outputs/ULTra-MoCap/feature_screening/td_feature_screen_v1_20261216_204613",
+  "output_root": "outputs/ULTra-MoCap/cross_speed_mapping_confirmation_stage2",
+  "subjects": ["P03", "P04", "P07", "P09", "P10", "P13"],
+  "seeds": [0, 1],
+  "device": "cuda",
+  "workers": 4,
+  "training": {
+    "optimizer": "adam",
+    "learning_rate": 0.000148,
+    "batch_size": 64,
+    "updates": 5000,
+    "validation_interval": 50,
+    "gradient_clip": 1,
+    "dropout": 0.2,
+    "selection": "minimum_equal_speed_validation_mse"
+  },
+  "D": {
+    "models": ["D0", "D1", "D2"],
+    "conditional": "D1N",
+    "first_extra": "slow",
+    "heads": ["H-S", "H-M"],
+    "ridge": {"alpha": [1, 0.1, 10], "pca": 16}
+  },
+  "E": {
+    "models": ["E0", "E1", "E2", "E3"],
+    "early_rows": 15,
+    "recent_rows": 5,
+    "conv_channels": 16,
+    "kernel": 3,
+    "hidden": [112, 102],
+    "fusion": 32,
+    "parameters": 115105,
+    "selection_permutations": 5,
+    "evaluation_permutations": 10,
+    "permutation_seed": 20261216
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "method_version": "ss_rawsat_temporal_v1",
+  "reference_config": "raw_sat_single_scale_five_normalized.json",
+  "reference_run": "outputs/ULTra-MoCap/speed_decoding/experiments/raw_sat_single_scale_five/raw_sat_single_scale_five_normalized_v1_20261218",
+  "variants": ["narrow_context", "terminal_query", "fixed_history"],
+  "screen_seed": 0,
+  "confirmation_seeds": [0, 1, 2, 3, 4],
+  "output_root": "outputs/ULTra-MoCap/speed_decoding/experiments/raw_sat_temporal"
+}

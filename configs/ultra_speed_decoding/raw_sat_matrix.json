@@ -1,0 +1,8 @@
+{
+  "method_version": "raw_sat_matrix_v1",
+  "baseline_study": "outputs/ULTra-MoCap/speed_decoding/experiments/training_speed/study_cnn_lstm_rad_s_20261211_235941/manifest.json",
+  "output_root": "outputs/ULTra-MoCap/speed_decoding/experiments/raw_sat_matrix",
+  "conditions": ["slow", "normal", "fast", "mixed"],
+  "seeds": [0, 1, 2, 3, 4],
+  "variance_floor_uv2": 1e-20
+}

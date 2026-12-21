@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "experiment": "ultra_speed_hypotheses",
+  "model": "cnn_expand",
+  "target_unit": "rad/s",
+  "dataset_config": "configs/ultra_speed_decoding/dataset.json",
+  "subjects": [
+    "P02",
+    "P03",
+    "P04",
+    "P06",
+    "P07",
+    "P08",
+    "P09",
+    "P10",
+    "P11",
+    "P12",
+    "P13"
+  ],
+  "training_configs": [
+    "configs/ultra_speed_decoding/experiments/training_speed/slow/cnn_expand.json",
+    "configs/ultra_speed_decoding/experiments/training_speed/normal/cnn_expand.json",
+    "configs/ultra_speed_decoding/experiments/training_speed/fast/cnn_expand.json",
+    "configs/ultra_speed_decoding/experiments/training_speed/mixed/cnn_expand.json",
+    "configs/ultra_speed_decoding/experiments/training_speed/mixed_matched_slow/cnn_expand.json",
+    "configs/ultra_speed_decoding/experiments/training_speed/mixed_matched_normal/cnn_expand.json",
+    "configs/ultra_speed_decoding/experiments/training_speed/mixed_matched_fast/cnn_expand.json"
+  ],
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "representative_seed": 0,
+  "output_root": "outputs/ULTra-MoCap/speed_decoding/experiments/training_speed",
+  "bootstrap_resamples": 10000,
+  "statistics_seed": 20261211
+}

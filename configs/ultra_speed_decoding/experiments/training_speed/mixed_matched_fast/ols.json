@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "experiment": "ultra_speed_hypotheses",
+  "method_version": "ultra_speed_ols_features3_v1_rad_s",
+  "model": "ols",
+  "target_unit": "rad/s",
+  "condition": "mixed_matched_fast",
+  "dataset_config": "configs/ultra_speed_decoding/dataset.json",
+  "output": "outputs/ULTra-MoCap/speed_decoding/experiments/training_speed/mixed_matched_fast/ols",
+  "training_speeds": [
+    "slow",
+    "normal",
+    "fast"
+  ],
+  "matched_to": "fast",
+  "network": {},
+  "training": {
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "l2_penalty": 0,
+    "sample_weighting": "equal_total_weight_per_speed",
+    "selection": "fixed_weighted_least_squares"
+  }
+}

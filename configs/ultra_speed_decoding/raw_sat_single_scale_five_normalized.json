@@ -1,0 +1,17 @@
+{
+  "method_version": "raw_sat_single_scale_five_normalized_v1",
+  "baseline_study": "outputs/ULTra-MoCap/speed_decoding/experiments/training_speed/study_cnn_lstm_rad_s_20261211_235941/manifest.json",
+  "mse_reference": "outputs/ULTra-MoCap/speed_decoding/experiments/raw_sat_matrix/raw_sat_matrix_v1_20261217",
+  "single_loss_reference": "outputs/ULTra-MoCap/speed_decoding/experiments/raw_sat_single_scale_five/raw_sat_single_scale_five_mse_v1_20261218",
+  "mixed_loss_reference": "outputs/ULTra-MoCap/speed_decoding/experiments/raw_sat_normalized_components/raw_sat_normalized_single_scale_v1_20261218",
+  "output_root": "outputs/ULTra-MoCap/speed_decoding/experiments/raw_sat_single_scale_five",
+  "objective_references": {
+    "raw_sat": "outputs/ULTra-MoCap/speed_decoding/experiments/raw_sat_matrix/raw_sat_matrix_v1_20261217"
+  },
+  "trial_losses": {
+    "scale_normalized_mse": {"alpha": 0.5, "rms_floor_rad_s": 0.1}
+  },
+  "conditions": ["slow", "mixed"],
+  "seeds": [0, 1, 2, 3, 4],
+  "variance_floor_uv2": 1e-20
+}

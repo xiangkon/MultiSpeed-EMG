@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "experiment": "ultra_speed_hypotheses",
+  "method_version": "ultra_speed_mlp_v2_rad_s",
+  "model": "mlp",
+  "target_unit": "rad/s",
+  "condition": "normal",
+  "dataset_config": "configs/ultra_speed_decoding/dataset.json",
+  "output": "outputs/ULTra-MoCap/speed_decoding/experiments/training_speed/normal/mlp",
+  "training_speeds": [
+    "normal"
+  ],
+  "matched_to": null,
+  "network": {
+    "hidden_sizes": [
+      64,
+      32
+    ],
+    "activation": "relu",
+    "target_scale_rad_s": 1.7453292519943295
+  },
+  "training": {
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "updates": 5000,
+    "batch_size": 64,
+    "learning_rate": 0.001,
+    "validation_interval": 50,
+    "optimizer": "adam",
+    "selection": "lowest_equal_speed_validation_mse",
+    "threads": 1
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "method_version": "ultra_emg_v2",
+  "sample_rate_hz": 2000,
+  "frame_rate_hz": 100,
+  "samples_per_frame": 20,
+  "bandpass_hz": [20, 450],
+  "bandpass_order": 4,
+  "lowpass_hz": 3,
+  "lowpass_order": 4,
+  "phase": "zero_phase_sosfiltfilt",
+  "normalization": "none",
+  "input_unit": "V",
+  "output_unit": "uV",
+  "amplitude_scale": 1000000.0
+}

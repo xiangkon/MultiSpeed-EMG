@@ -1,0 +1,16 @@
+{
+  "method_version": "gtca_ablations_v1",
+  "output_root": "outputs/ULTra-MoCap/speed_decoding/experiments/gtca_ablations",
+  "loss_run": "outputs/ULTra-MoCap/speed_decoding/experiments/gtca_loss_comparison/gtca_loss_comparison_v1_20261221",
+  "components_run": "outputs/ULTra-MoCap/speed_decoding/experiments/temporal_components_ten/components_ten_v1_20261219",
+  "protocol": "gtca_loss_comparison.json",
+  "conditions": ["slow", "normal", "fast", "mixed"],
+  "seeds": [0, 1, 2, 3, 4],
+  "structures": {
+    "A2": {"ablation": "gtca_a2_pointwise", "parameters": 61829},
+    "A3": {"ablation": "gtca_a3_mlp192", "parameters": 62213},
+    "A4": {"ablation": "c07_gated_convolution", "parameters": 60261}
+  },
+  "archived": {"Full": "group_rmse", "A6": "mse"},
+  "reuse": {"A4": ["slow"]}
+}

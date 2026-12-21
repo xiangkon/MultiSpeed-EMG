@@ -1,0 +1,38 @@
+{
+  "method_version": "ultra_speed_features_v2_rad_s",
+  "source_angle_unit": "deg",
+  "target_unit": "rad/s",
+  "data_root": "datasets/ULTra-MoCap",
+  "output_root": "outputs/ULTra-MoCap/speed_decoding/datasets",
+  "sample_rate_hz": 2000,
+  "kinematic_rate_hz": 100,
+  "channels": [
+    "IM EMG4",
+    "IM EMG5"
+  ],
+  "features": [
+    "RMS",
+    "MAV",
+    "WL"
+  ],
+  "window_ms": 200,
+  "stride_ms": 20,
+  "bandpass_hz": [
+    20,
+    450
+  ],
+  "bandpass_order": 4,
+  "filter_edge_ms": 200,
+  "label_smoothing_frames": 21,
+  "label_polynomial_order": 3,
+  "cycle_minimum_prominence_deg": 10,
+  "cycle_minimum_distance_s": 0.5,
+  "minimum_complete_cycles": 5,
+  "split_fractions": [
+    0.6,
+    0.2,
+    0.2
+  ],
+  "near_stationary_minimum_rad_s": 0.08726646259971647,
+  "stationary_noise_multiplier": 3
+}

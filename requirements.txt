@@ -1,0 +1,9 @@
+# 开发环境：Conda pt，Python 3.12.16
+numpy==2.5.4
+matplotlib==3.11.2
+scipy==1.18.1
+torch==2.11.0
+# 当前 pt 中已验证的构建为 torch 2.11.0+cu128；GPU 安装须使用匹配 CUDA 的 PyTorch wheel。
+# NumPy、Matplotlib 与 SciPy 版本已在 pt 环境验证；Tkinter 由 Python/Conda 提供。
+# OpenSim 为可选依赖：仅 --motion opensim 或 auto 检测到已安装时使用。
+# 新增处理或建模模块时，在此记录经过验证的软件包及版本。

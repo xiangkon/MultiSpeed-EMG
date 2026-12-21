@@ -1,0 +1,20 @@
+{
+  "model": "mlp",
+  "target_unit": "rad",
+  "method_version": "ultra_angle_mlp_v1_rad",
+  "device": "cuda",
+  "network": {
+    "hidden_sizes": [64, 32],
+    "activation": "relu",
+    "target_scale_rad": 1.7453292519943295
+  },
+  "training": {
+    "updates": 5000,
+    "batch_size": 64,
+    "learning_rate": 0.001,
+    "validation_interval": 50,
+    "optimizer": "adam",
+    "selection": "lowest_equal_speed_validation_mse",
+    "threads": 1
+  }
+}

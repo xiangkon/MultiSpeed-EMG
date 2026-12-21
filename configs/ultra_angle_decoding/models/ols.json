@@ -1,0 +1,12 @@
+{
+  "model": "ols",
+  "target_unit": "rad",
+  "method_version": "ultra_angle_ols_v1_rad",
+  "device": "cpu",
+  "network": {},
+  "training": {
+    "l2_penalty": 0,
+    "sample_weighting": "equal_total_weight_per_speed",
+    "selection": "fixed_weighted_least_squares"
+  }
+}

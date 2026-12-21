@@ -1,0 +1,10 @@
+{
+  "method_version": "ultra_elbow_p95_v1",
+  "exercise": "Elbow Flexion",
+  "quantile": 0.95,
+  "quantile_method": "linear",
+  "fit_scope": "all_samples_per_subject_channel",
+  "input_unit": "uV",
+  "output_unit": "dimensionless",
+  "clip": false
+}

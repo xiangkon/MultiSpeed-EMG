@@ -1,0 +1,11 @@
+{
+  "model": "ridge",
+  "target_unit": "rad",
+  "method_version": "ultra_angle_ridge_v1_rad",
+  "device": "cpu",
+  "network": {},
+  "training": {
+    "lambdas": [0.0001, 0.001, 0.01, 0.1, 1, 10, 100, 1000, 10000],
+    "selection": "minimum_equal_speed_validation_mse"
+  }
+}

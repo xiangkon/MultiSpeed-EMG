@@ -1,0 +1,44 @@
+{
+  "method_version": "gtca_loss_comparison_v1",
+  "default_mixed_loss": "group_rmse",
+  "reference": "outputs/ULTra-MoCap/speed_decoding/experiments/gtca_matrix/gtca_matrix_v1_20261221/c08_terminal_attention",
+  "protocol": "raw_sat_single_scale_five_normalized.json",
+  "output_root": "outputs/ULTra-MoCap/speed_decoding/experiments/gtca_loss_comparison",
+  "ablation": "c08_terminal_attention",
+  "conditions": ["slow", "normal", "fast", "mixed"],
+  "seeds": [0, 1, 2, 3, 4],
+  "losses": {
+    "mse": null,
+    "normal_compensation": {
+      "name": "normal_compensation",
+      "alpha": 0.4,
+      "normal_multiplier": 2.0,
+      "rms_floor_rad_s": 0.1
+    },
+    "group_rmse": {
+      "name": "group_rmse",
+      "weights": [0.30, 0.42, 0.28],
+      "smoothing_rad_s": 0.15
+    },
+    "normal_calibration": {
+      "name": "normal_calibration",
+      "weights": [0.37, 0.42, 0.21],
+      "bias_penalty": 0.50,
+      "gain_penalty": 0.35,
+      "scale_floor_rad_s": 0.1
+    },
+    "normal_concordance": {
+      "name": "normal_concordance",
+      "weights": [0.37, 0.42, 0.21],
+      "coefficient": 0.4,
+      "scale_floor_rad_s": 0.1
+    },
+    "robust_flanks": {
+      "name": "robust_flanks",
+      "weights": [0.36, 0.42, 0.22],
+      "delta_rms_fraction": 0.70,
+      "rms_floor_rad_s": 0.1,
+      "robust_fraction": 0.55
+    }
+  }
+}

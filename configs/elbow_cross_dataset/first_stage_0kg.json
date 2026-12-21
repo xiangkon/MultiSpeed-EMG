@@ -1,0 +1,25 @@
+{
+  "method_version": "elbow_imu_first_stage_cross_dataset_v1",
+  "preparation": "configs/elbow_cross_dataset/node2_0kg.json",
+  "frozen_reference": "outputs/Elbow-EMG-IMU/cross_dataset/node2/folds_20261214_201547_754168/manifest.json",
+  "output_root": "outputs/Elbow-EMG-IMU/cross_dataset/first_stage",
+  "seeds": [0, 1],
+  "training": {
+    "updates": 2000,
+    "minimum_updates": 750,
+    "patience_updates": 500,
+    "batch_size": 64,
+    "validation_interval": 50,
+    "threads": 1,
+    "learning_rate": 0.000148,
+    "gradient_clip": 1
+  },
+  "mlp_learning_rate": 0.001,
+  "target_scale_rad_s": 1.7453292519943295,
+  "variance_floor_uv2": 1e-20,
+  "raw_sat_loss": {"name": "scale_normalized_mse", "alpha": 0.5, "rms_floor_rad_s": 0.1},
+  "waveform_networks": {
+    "cnn": "configs/ultra_speed_decoding/experiments/training_speed/mixed/cnn.json",
+    "cnn_lstm": "configs/ultra_speed_decoding/experiments/training_speed/mixed/cnn_lstm.json"
+  }
+}

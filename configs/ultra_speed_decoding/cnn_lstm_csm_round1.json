@@ -1,0 +1,24 @@
+{
+  "method_version": "csm_round1_v1",
+  "moe_reference_run": "outputs/ULTra-MoCap/cnn_lstm_moe/moe_round1_v1_20261216_165612",
+  "output_root": "outputs/ULTra-MoCap/cnn_lstm_csm",
+  "subjects": ["P03", "P04", "P07", "P09", "P10", "P13"],
+  "seeds": [0, 1],
+  "models": {
+    "C0": {"speed_target": null, "film": false, "parameters": 115457},
+    "C1": {"speed_target": null, "film": false, "parameters": 117635},
+    "C2": {"speed_target": "trial_rms", "film": false, "parameters": 116514},
+    "C3": {"speed_target": "instant_magnitude", "film": false, "parameters": 116514},
+    "C4": {"speed_target": "trial_rms", "film": true, "parameters": 117634},
+    "C5": {"speed_target": "instant_magnitude", "film": true, "parameters": 117634}
+  },
+  "wide_hidden": 65,
+  "speed_hidden": 16,
+  "film_hidden": 16,
+  "gamma_amplitude": 0.5,
+  "beta_amplitude": 0.5,
+  "auxiliary_factor": 0.05,
+  "gradient_steps": [50, 500, 2500, 5000],
+  "device": "cuda",
+  "workers": 6
+}

@@ -1,0 +1,29 @@
+# Python 缓存、构建与本地环境
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# 本地编辑器及系统文件
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# 原始数据：保留目录遍历及 Markdown 数据说明
+datasets/
+
+
+# 生成结果：仅保留目录骨架
+outputs/

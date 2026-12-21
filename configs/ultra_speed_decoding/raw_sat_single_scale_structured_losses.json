@@ -1,0 +1,118 @@
+{
+  "method_version": "raw_sat_single_scale_structured_losses_v1",
+  "baseline_study": "outputs/ULTra-MoCap/speed_decoding/experiments/training_speed/study_cnn_lstm_rad_s_20261211_235941/manifest.json",
+  "mse_reference": "outputs/ULTra-MoCap/speed_decoding/experiments/raw_sat_matrix/raw_sat_matrix_v1_20261217",
+  "output_root": "outputs/ULTra-MoCap/speed_decoding/experiments/raw_sat_single_scale_structured_losses",
+  "objective_references": {
+    "raw_sat": "outputs/ULTra-MoCap/speed_decoding/experiments/raw_sat_single_scale_five/raw_sat_single_scale_five_normalized_v1_20261218"
+  },
+  "trial_losses": {
+    "relative_risk": {
+      "name": "relative_risk",
+      "alpha": 0.5,
+      "rms_floor_rad_s": 0.1,
+      "coefficient": 0.1,
+      "temperature": 0.25,
+      "reference_rmse_floor_rad_s": 0.25
+    },
+    "slow_distillation": {
+      "name": "slow_distillation",
+      "alpha": 0.5,
+      "rms_floor_rad_s": 0.1,
+      "coefficient": 0.2
+    },
+    "slow_amplitude": {
+      "name": "slow_amplitude",
+      "alpha": 0.5,
+      "rms_floor_rad_s": 0.1,
+      "coefficient": 0.1,
+      "scale_floor_rad_s": 0.1
+    },
+    "slow_bias": {
+      "name": "slow_bias",
+      "alpha": 0.5,
+      "rms_floor_rad_s": 0.1,
+      "coefficient": 0.1
+    },
+    "slow_ccc": {
+      "name": "slow_ccc",
+      "alpha": 0.5,
+      "rms_floor_rad_s": 0.1,
+      "coefficient": 0.05,
+      "scale_floor_rad_s": 0.1
+    },
+    "slow_direction": {
+      "name": "slow_direction",
+      "alpha": 0.5,
+      "rms_floor_rad_s": 0.1,
+      "coefficient": 1,
+      "near_zero_rad_s": 0.1
+    },
+    "snippet_control": {
+      "name": "scale_normalized_mse",
+      "alpha": 0.5,
+      "rms_floor_rad_s": 0.1,
+      "snippets": {
+        "count": 2,
+        "windows": 10,
+        "stride_ms": 20
+      }
+    },
+    "slow_cycle_mean": {
+      "name": "slow_cycle_mean",
+      "alpha": 0.5,
+      "rms_floor_rad_s": 0.1,
+      "coefficient": 1,
+      "snippets": {
+        "count": 2,
+        "windows": 10,
+        "stride_ms": 20
+      }
+    },
+    "slow_cycle_cvar": {
+      "name": "slow_cycle_cvar",
+      "alpha": 0.5,
+      "rms_floor_rad_s": 0.1,
+      "coefficient": 0.25,
+      "tail_fraction": 0.25,
+      "snippets": {
+        "count": 2,
+        "windows": 10,
+        "stride_ms": 20
+      }
+    },
+    "slow_difference": {
+      "name": "slow_difference",
+      "alpha": 0.5,
+      "rms_floor_rad_s": 0.1,
+      "coefficient": 0.25,
+      "snippets": {
+        "count": 2,
+        "windows": 10,
+        "stride_ms": 20
+      }
+    },
+    "slow_displacement": {
+      "name": "slow_displacement",
+      "alpha": 0.5,
+      "rms_floor_rad_s": 0.1,
+      "coefficient": 0.25,
+      "snippets": {
+        "count": 2,
+        "windows": 10,
+        "stride_ms": 20
+      }
+    }
+  },
+  "conditions": [
+    "mixed"
+  ],
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "variance_floor_uv2": 1e-20
+}

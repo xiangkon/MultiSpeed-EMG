@@ -1,0 +1,19 @@
+{
+  "method_version": "ultra_trial_loss_comparison_v1",
+  "baseline_study": "outputs/ULTra-MoCap/speed_decoding/experiments/training_speed/study_cnn_lstm_rad_s_20261211_235941/manifest.json",
+  "mse_reference": "outputs/ULTra-MoCap/speed_decoding/experiments/raw_sat_matrix/raw_sat_matrix_v1_20261217",
+  "output_root": "outputs/ULTra-MoCap/speed_decoding/experiments/raw_sat_trial_losses",
+  "objective_references": {
+    "raw_sat": "outputs/ULTra-MoCap/speed_decoding/experiments/raw_sat_matrix/raw_sat_matrix_v1_20261217",
+    "cnn_lstm": "outputs/ULTra-MoCap/speed_decoding/experiments/raw_waveform_controls/cnn_lstm_shared_timing_matrix_v1_20261218",
+    "inception_lstm_5": "outputs/ULTra-MoCap/speed_decoding/experiments/raw_sat_branch_comparison/raw_sat_cnn_lstm_encoder_5_tokens_v1_20261218"
+  },
+  "trial_losses": {
+    "slow_weighted_mse": {"slow_weight": 1.5},
+    "scale_normalized_mse": {"alpha": 0.5, "rms_floor_rad_s": 0.1},
+    "guarded_slow_mse": {"penalty": 10.0, "allowed_rmse_increase": 0.05}
+  },
+  "conditions": ["mixed"],
+  "seeds": [0, 1],
+  "variance_floor_uv2": 1e-20
+}
