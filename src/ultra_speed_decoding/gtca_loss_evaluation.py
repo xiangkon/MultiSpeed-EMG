@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 
 from .data import SPEEDS
+from .cohort import LEGACY_SUBJECTS, SUBJECTS
 from .evaluation import write_csv
 from .extended_evaluation import H1_METRICS
 
@@ -51,7 +52,7 @@ def _checked_results(folder):
     means_path = folder/'subject_seed_means.csv'
     means = _read(means_path, (*keys, 'subject'))
     subjects = sorted({r['subject'] for r in means.values()})
-    if len(subjects) != 11 or {'P01', 'P05'}.intersection(subjects):
+    if subjects not in (LEGACY_SUBJECTS, SUBJECTS):
         raise ValueError(f'Unexpected ULTra cohort in {folder}')
     scope = {}
     for (_, speed, person), row in means.items():

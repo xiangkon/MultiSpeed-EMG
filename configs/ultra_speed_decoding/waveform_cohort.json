@@ -1,0 +1,5 @@
+{
+  "method_version": "ultra_waveform_12_v1",
+  "dataset_manifest": "outputs/ULTra-MoCap/speed_decoding/datasets/ultra_speed_features_v2_rad_s/1840fd95b48b2aba8e66bd07d6bae8c9095cbea415edeae5e5c6a59e33c52753/manifest.json",
+  "p05_run": "outputs/ULTra-MoCap/speed_decoding/experiments/first_stage_p05/p05_12_v1_20261222"
+}

@@ -1,0 +1,19 @@
+{
+  "method_version": "gtca_four_ablations_12_v1",
+  "experiment_root": "outputs/ULTra-MoCap/speed_decoding/experiments",
+  "legacy_manifest": "gtca_ablations/gtca_joint_stem_v1_20261221/manifest.json",
+  "p05_run": "first_stage_p05/p05_12_v1_20261222",
+  "models": {
+    "Full": {"archive": "Full", "parameters": 62341},
+    "A1": {"run": "gtca_ablations/gtca_joint_pointwise_12_v1_20261222", "ablation": "gtca_joint_pointwise", "parameters": 61973},
+    "A2": {"run": "gtca_ablations/gtca_no_channel_12_v1_20261222", "ablation": "gtca_no_channel", "parameters": 12293},
+    "A3": {"archive": "A4", "parameters": 60241},
+    "A4": {"archive": "A6", "parameters": 62341, "share_single": "Full"}
+  },
+  "supplement": {"archive": "A3", "parameters": 62213},
+  "seeds": [0, 1, 2, 3, 4],
+  "conditions": ["slow", "normal", "fast", "mixed"],
+  "bootstrap_resamples": 10000,
+  "statistics_seed": 20261221,
+  "alpha": 0.05
+}

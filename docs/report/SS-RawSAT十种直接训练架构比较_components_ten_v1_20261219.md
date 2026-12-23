@@ -102,4 +102,4 @@ model.eval()
 # 输入为项目预处理后的双路肌电 [batch, 2, 400]，输出为 [batch, 1] rad/s。
 ```
 
-[运行清单](../../outputs/ULTra-MoCap/speed_decoding/experiments/temporal_components_ten/components_ten_v1_20261219/manifest.json) · [汇总表](../../outputs/ULTra-MoCap/speed_decoding/experiments/temporal_components_ten/components_ten_v1_20261219/summary.csv) · [模型定义](../../src/ultra_speed_decoding/temporal_components.py) · [训练入口](../../scripts/ultra_speed_component_candidates.py)
+[运行清单](../../outputs/ULTra-MoCap/speed_decoding/experiments/temporal_components_ten/components_ten_v1_20261219/manifest.json) · [汇总表](../../outputs/ULTra-MoCap/speed_decoding/experiments/temporal_components_ten/components_ten_v1_20261219/summary.csv) · [模型定义](../../src/ultra_speed_decoding/temporal_components.py) · [训练入口（探索归档）](file:///E:/假肢控制项目备份/MultiSpeed-EMG_20261221/ultra_speed_exploration_20261222/scripts/ultra_speed_component_candidates.py)

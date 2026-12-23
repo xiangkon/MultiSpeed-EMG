@@ -9,7 +9,7 @@ import numpy as np
 import torch
 
 from src.preprocessing.emg import sha256
-from . import additional_models, control_models
+from . import additional_models, control_models, previous_sources
 from .additional_models import CONDITIONS
 from .cli import study_code_hashes, study_spec
 from .data import ROOT, SPEEDS, digest, read_json, verify_dataset, write_json
@@ -37,6 +37,11 @@ def _valid_training_code(study, spec):
     if saved == expected:
         return True
     # Only known revisions with unchanged existing model inference paths are accepted.
+    expected = previous_sources(expected)
+    if expected is None:
+        return False
+    if saved == expected:
+        return True
     model = spec.get('model')
     if model in ('ols', 'cnn', 'cnn_expand') and saved == {**expected, _CONTROL_SOURCE: _CONTROL_WITH_EXPAND}:
         return True
@@ -199,7 +204,8 @@ def _matrix(summary):
         for condition in (*SPEEDS, 'mixed') for speed in SPEEDS]
 
 
-def plot_performance_matrices(path, model, matrix, *, note=None, figure_title='H1 performance matrices'):
+def plot_performance_matrices(path, model, matrix, *, note=None, figure_title='H1 performance matrices',
+                              participant_count=None):
     import matplotlib.pyplot as plt
     from matplotlib.colors import TwoSlopeNorm
     fig, axes = plt.subplots(2, 3, figsize=(12, 7.4), layout='constrained')
@@ -226,7 +232,8 @@ def plot_performance_matrices(path, model, matrix, *, note=None, figure_title='H
             ax.text(c, r, f'{v:.3f}', ha='center', va='center', color='white' if lightness < .48 else '#1e2630')
         fig.colorbar(image, ax=ax, shrink=.82)
     axes.flat[5].axis('off')
-    note = note or ('11 participants · 5 seeds per participant\n\nMeans over seeds, then participants.\n'
+    cohort = f'{participant_count} participants · ' if participant_count is not None else ''
+    note = note or (f'{cohort}5 seeds per participant\n\nMeans over seeds, then participants.\n'
                     'Error metrics: lower is better.\nR² and Pearson r: higher is better.')
     axes.flat[5].text(.04, .65, note,
                       transform=axes.flat[5].transAxes, va='top')
@@ -238,7 +245,8 @@ def plot_performance_matrices(path, model, matrix, *, note=None, figure_title='H
 def _study_figures(directory, model, matrix, summary, subjects):
     import matplotlib.pyplot as plt
 
-    plot_performance_matrices(directory/'h1_performance_matrices.png', model, matrix)
+    plot_performance_matrices(directory/'h1_performance_matrices.png', model, matrix,
+                              participant_count=len(subjects))
     fig, axes = plt.subplots(2, 3, figsize=(12, 6.5), layout='constrained')
     index = {(r['subject'], r['speed_bin']): r for r in summary
              if r['condition'] == 'mixed' and r['test_speed'] == 'pooled'}

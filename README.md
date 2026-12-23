@@ -2,7 +2,7 @@
 
 基于 ULTra-MoCap 双路表面肌电，使用 GTCA-Net 估计三档速度下的右肘屈伸角速度。仓库同时保留肘角度解码、瞬时低速分析和第二数据集评价。
 
-先读[文档导航与 GTCA-Net 实验协议](docs/README.md)和[第一阶段结果汇总](docs/report/ULTra跨速度肌电解码第一阶段结果汇总.md)。
+ULTra-MoCap 实验默认纳入 P02–P13 共 12 人，仅排除 P01。参见[文档导航与 GTCA-Net 实验协议](docs/README.md)和[第一阶段 12 人结果](docs/report/ULTra跨速度肌电解码第一阶段结果汇总（纳入P05，12人）.md)。
 
 ## 运行
 

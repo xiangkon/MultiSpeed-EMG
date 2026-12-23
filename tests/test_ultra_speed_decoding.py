@@ -1,9 +1,12 @@
 """Leakage boundaries, matching, deferred evaluation and manual entry contracts."""
+from contextlib import chdir, redirect_stdout
+from io import StringIO
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import time
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -11,7 +14,7 @@ import numpy as np
 import torch
 
 from src.ultra_speed_decoding import data, evaluation, training
-from src.ultra_speed_decoding.cli import execute_training_jobs, study_spec
+from src.ultra_speed_decoding.cli import execute_training_jobs, run_manual_batch, study_spec
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_CONFIG = ROOT/'configs/ultra_speed_decoding/dataset.json'
@@ -258,7 +261,7 @@ class UltraSpeedEvaluationTests(unittest.TestCase):
             self.assertEqual(len(list(root.glob('*.png'))), 3)
 
     def test_full_study_gate_and_export_with_synthetic_checkpoint_fixtures(self):
-        """Exercise all 77 slots without fitting or persisting real experiment models."""
+        """Exercise every subject and condition with synthetic checkpoints."""
         spec, configs = study_spec(ROOT/'configs/ultra_speed_decoding/study.json')
         code = training.training_code_hashes()
         network = next(iter(configs.values()))['config']['network']
@@ -316,7 +319,7 @@ class UltraSpeedEvaluationTests(unittest.TestCase):
                         'status': 'trained', 'subject': subject, 'condition': condition, 'run': str(run),
                         'model_sha256': manifest['model_sha256']}
             data.write_json(study_path, study)
-            self.assertEqual(len(evaluation.preflight(study_path)[2]), 77)
+            self.assertEqual(len(evaluation.preflight(study_path)[2]), 84)
             last = next(reversed(study['jobs']))
             study['jobs'][last]['status'] = 'pending'
             data.write_json(study_path, study)
@@ -342,36 +345,54 @@ class UltraSpeedEvaluationTests(unittest.TestCase):
                 done = data.read_json(study_path)
                 self.assertEqual(done['status'], 'evaluated')
                 self.assertTrue(Path(done['report_path']).is_file())
+                self.assertIn('12 名受试者', Path(done['report_path']).read_text(encoding='utf-8'))
                 # A second identical evaluation reuses saved artifacts.
                 evaluation.evaluate_study(study_path)
 
 
 class UltraSpeedEntryTests(unittest.TestCase):
     def test_all_configs_share_training_budget_and_scope(self):
-        spec, configs = study_spec(ROOT/'configs/ultra_speed_decoding/study.json')
-        self.assertEqual(len(spec['subjects'])*len(configs)*len(spec['seeds']), 385)
-        self.assertNotIn('P01', spec['subjects'])
-        self.assertNotIn('P05', spec['subjects'])
+        expected = [f'P{i:02d}' for i in range(2, 14)]
+        for path in (ROOT/'configs/ultra_speed_decoding').glob('study*.json'):
+            with self.subTest(config=path.name):
+                spec, configs = study_spec(path)
+                self.assertEqual(spec['subjects'], expected)
+                self.assertEqual(len(spec['subjects'])*len(configs)*len(spec['seeds']), 420)
+        angle = data.read_json(ROOT/'configs/ultra_angle_decoding/study.json')
+        self.assertEqual(angle['subjects'], expected)
 
-    def test_help_and_dry_run_work_outside_repository(self):
+    def test_help_works_outside_repository(self):
         with tempfile.TemporaryDirectory() as temporary:
             for path, arguments in (
                     (ROOT/'scripts/ultra_speed_decoder.py', ['--help']),
                     (ROOT/'scripts/ultra_speed_decoder.py', ['train', '--help']),
-                    (ROOT/'run_ultra_speed_models.py', ['--dry-run', '--subjects', 'P02', '--conditions', 'slow'])):
+                    (ROOT/'scripts/ultra_speed_raw_sat.py', ['--help']),
+                    (ROOT/'scripts/ultra_speed_gtca_losses.py', ['--help']),
+                    (ROOT/'scripts/ultra_speed_gtca_ablations.py', ['--help']),
+                    (ROOT/'scripts/elbow_cross_dataset.py', ['first-stage', '--help'])):
                 result = subprocess.run([sys.executable, str(path), *arguments], cwd=temporary,
                                         capture_output=True, text=True, encoding='utf-8', errors='replace')
                 self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertIn('1 commands; no training/evaluation executed', result.stdout)
-            self.assertIn('Maximum parallel training groups: 6', result.stdout)
-            result = subprocess.run([sys.executable, str(ROOT/'run_ultra_speed_models.py'), '--dry-run',
-                                     '--subjects', 'P02', '--conditions', 'slow', '--workers', '2'],
-                                    cwd=temporary, capture_output=True, text=True, encoding='utf-8', errors='replace')
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertIn('Maximum parallel training groups: 2', result.stdout)
-            invalid = subprocess.run([sys.executable, str(ROOT/'run_ultra_speed_models.py'), '--workers', '0', '--dry-run'],
-                                     cwd=temporary, capture_output=True, text=True, encoding='utf-8', errors='replace')
-            self.assertNotEqual(invalid.returncode, 0)
+
+    def test_batch_dry_run_outside_repository(self):
+        # Exercise the shared scheduler without a dependency on a one-off launcher.
+        args = SimpleNamespace(
+            study_config=ROOT/'configs/ultra_speed_decoding/study.json',
+            subjects=['P02'], conditions=['slow'], device='cpu', dry_run=True,
+            seeds=None, updates=None, pilot=False, check_only=False,
+            dataset_manifest=None, resume_study=None,
+        )
+        with tempfile.TemporaryDirectory() as temporary, chdir(temporary):
+            for workers in (6, 2):
+                args.workers = workers
+                with redirect_stdout(StringIO()) as output:
+                    run_manual_batch(args)
+                self.assertIn('1 commands; no training/evaluation executed', output.getvalue())
+                self.assertIn(f'Maximum parallel training groups: {args.workers}', output.getvalue())
+                self.assertIn(str(ROOT/'scripts/ultra_speed_decoder.py'), output.getvalue())
+            args.workers = 0
+            with self.assertRaisesRegex(ValueError, 'workers must be positive'):
+                run_manual_batch(args)
 
     def test_parallel_scheduler_limits_children_and_keeps_receipts_separate(self):
         with tempfile.TemporaryDirectory() as temporary:

@@ -1,0 +1,9 @@
+{
+  "method_version": "gtca_joint_stem_v1",
+  "output_root": "outputs/ULTra-MoCap/speed_decoding/experiments/gtca_ablations",
+  "comparison_manifest": "outputs/ULTra-MoCap/speed_decoding/experiments/gtca_ablations/gtca_ablations_last_v1_20261221/manifest.json",
+  "structures": {
+    "A1": {"ablation": "gtca_a1_joint_stem", "parameters": 62485}
+  },
+  "reuse": {}
+}

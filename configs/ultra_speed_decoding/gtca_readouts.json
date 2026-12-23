@@ -1,0 +1,10 @@
+{
+  "method_version": "gtca_readouts_v1",
+  "output_root": "outputs/ULTra-MoCap/speed_decoding/experiments/gtca_readouts",
+  "ablation_run": "outputs/ULTra-MoCap/speed_decoding/experiments/gtca_ablations/gtca_ablations_v1_20261221",
+  "structures": {
+    "A4b": {"ablation": "gtca_a4b_mean", "parameters": 60241},
+    "A4c": {"ablation": "gtca_a4c_last", "parameters": 60241}
+  },
+  "reuse": {}
+}

@@ -1,0 +1,10 @@
+# ULTra manifests verify the raw bytes of these sources and configurations.
+src/ultra_speed_decoding/*.py text eol=lf
+scripts/ultra_speed_*.py text eol=lf
+configs/ultra_speed_decoding/**/*.json text eol=lf
+src/motion_decoding/features.py text eol=lf
+src/motion_decoding/models.py text eol=lf
+src/preprocessing/emg.py text eol=lf
+src/preprocessing/ultra_emg.py text eol=lf
+src/preprocessing/ultra_motion_ranges.py text eol=lf
+src/visualization/ultra.py text eol=lf

@@ -10,6 +10,7 @@ from scipy.stats import wilcoxon
 import torch
 
 from src.preprocessing.emg import sha256
+from .cohort import LEGACY_SUBJECTS, SUBJECTS
 from .data import ROOT, SPEEDS, digest, load_features, read_json, verify_dataset, write_json
 from .training import predict, training_code_hashes
 
@@ -146,8 +147,9 @@ def preflight(study_path):
             or configs != study['training_configs'] or study['code_sha256'] != training_code_hashes()):
         raise ValueError('Study config or training implementation changed')
     required_conditions = {*SPEEDS, 'mixed', *(f'mixed_matched_{s}' for s in SPEEDS)}
-    if set(configs) != required_conditions or spec['seeds'] != [0, 1, 2, 3, 4] or len(spec['subjects']) != 11:
-        raise ValueError('Formal study requires all 11 subjects, seven conditions, and five seeds')
+    if (set(configs) != required_conditions or spec['seeds'] != [0, 1, 2, 3, 4]
+            or sorted(spec['subjects']) not in (SUBJECTS, LEGACY_SUBJECTS)):
+        raise ValueError('Formal study requires a complete cohort, seven conditions, and five seeds')
     expected_jobs = {f'{s}/{c}' for s in spec['subjects'] for c in configs}
     if set(study['jobs']) != expected_jobs:
         raise ValueError('Study job inventory is incomplete')
@@ -378,7 +380,7 @@ def evaluate_study(study_path):
         figure_directory.mkdir(parents=True, exist_ok=True)
         summary_figures(figure_directory, summary, study['spec'])
         lines = ['# ULTra 跨速度 MLP 统一评价', '', '角速度与绝对误差单位为 rad/s，MSE 单位为 (rad/s)²；相对指标无量纲。', '',
-                 '11 名受试者、七个训练条件、五个配对种子；统计单位为受试者。'
+                 f'{len(study["spec"]["subjects"])} 名受试者、七个训练条件、五个配对种子。统计单位为受试者。'
                  '各运行的原始指标与模型由运行索引引用。', '',
                  f'[运行索引]({os.path.relpath(study_path, report_path.parent).replace(chr(92), "/")})；'
                  f'[受试者指标汇总]({os.path.relpath(directory/"metrics_summary.csv", report_path.parent).replace(chr(92), "/")})。', '',

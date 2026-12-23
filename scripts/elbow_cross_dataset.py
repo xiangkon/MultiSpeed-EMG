@@ -36,20 +36,20 @@ def main():
     if args.command == 'prepare':
         print(prepare(args.config, args.output, args.processed, args.repetition_index))
     elif args.command == 'plan':
-        from src.elbow_cross_dataset_training import training_plan
+        from src.elbow_cross_dataset.training import training_plan
         print(json.dumps(training_plan(read_json(args.manifest)), indent=2))
     elif args.command == 'train':
-        from src.elbow_cross_dataset_training import train_models
+        from src.elbow_cross_dataset.training import train_models
         print(train_models(args.manifest, exploratory=args.exploratory))
     elif args.command == 'first-stage':
         if Path(args.run_id).name != args.run_id:
             parser.error('run_id must be a directory name')
-        from src.elbow_first_stage import run_study
+        from src.elbow_cross_dataset.first_stage import run_study
         output = run_study(ROOT/'configs/elbow_cross_dataset/first_stage_0kg.json',args.run_id,args.workers,check=args.check)
         if output is not None:
             print(output)
     else:
-        from src.elbow_cross_dataset_evaluation import evaluate
+        from src.elbow_cross_dataset.evaluation import evaluate
         print(evaluate(args.run))
 
 

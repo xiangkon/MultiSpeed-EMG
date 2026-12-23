@@ -5,10 +5,21 @@ import unittest
 import torch
 
 from src.ultra_speed_decoding.gtca_ablation_models import build_gtca_ablation
+from src.ultra_speed_decoding.gtca_net import GTCANet, standalone_source
 from src.ultra_speed_decoding.raw_sat import build_raw_sat
 
 
 class GTCAAblationTests(unittest.TestCase):
+    def test_exported_model_loads_training_state_and_predicts_identically(self):
+        exported = {'__name__': 'standalone_gtca'}
+        exec(standalone_source(), exported)
+        reference = build_raw_sat([1., -3.], [2., 0.5], 1.75, 'c08_terminal_attention').eval()
+        x = torch.linspace(-1., 1., 1600).view(2, 2, 400)
+        for constructor in (GTCANet, exported['GTCANet']):
+            model = constructor().eval()
+            model.load_state_dict(reference.state_dict(), strict=True)
+            torch.testing.assert_close(model(x), reference(x), rtol=0, atol=0)
+
     def build(self, name, constructor=build_gtca_ablation):
         with torch.random.fork_rng(devices=[]):
             torch.random.default_generator.manual_seed(17)
