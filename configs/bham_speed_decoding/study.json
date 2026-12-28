@@ -1,0 +1,13 @@
+{
+  "method_version": "bham_dual_v1",
+  "subjects": ["B002","B004","B005","B006","B008","B009","B010","B011","B012","B013","B015","B016","B019","B020","B021","B022","B023","B024","B025","B026","B027","B028"],
+  "channels": ["BIC", "TRIlong"],
+  "models": {"gtca": 62341, "cnn_lstm": 117537, "cnn": 62817, "mlp": 2561},
+  "conditions": ["slow", "fast", "mixed"],
+  "seeds": [0,1,2,3,4],
+  "updates": 5000, "validation_interval": 50, "batch_size": 64,
+  "waveform_lr": 0.000148, "mlp_lr": 0.001, "waveform_gradient_clip": 1,
+  "gtca_mixed_weights": [0.5,0.5], "target_scale_rad_s": 1.7453292519943295,
+  "emg_band_hz": [20,450], "velocity_lowpass_hz": 6, "filter_order": 4,
+  "bootstrap": 10000, "statistics_seed": 20261221
+}

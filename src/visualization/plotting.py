@@ -6,6 +6,7 @@ from matplotlib import font_manager
 import numpy as np
 
 from .motion import body_reference
+from .gait import GaitTrial, GaitScene, gait_axes, COLORS as side_colors
 
 
 COLORS = dict(zip(('elv_angle', 'shoulder_elv', 'shoulder_rot', 'elbow_flexion',
@@ -31,19 +32,41 @@ def display_envelope(t, values, left, right, bins=1400):
     t, values = t[mask], values[mask]
     if len(t) <= 2 * bins:
         return t, values
-    edges = np.linspace(0, len(t), bins + 1, dtype=int)
-    indices = []
-    for lo, hi in zip(edges[:-1], edges[1:]):
-        section = values[lo:hi]
-        indices.extend(sorted((lo + int(np.argmin(section)), lo + int(np.argmax(section)))))
+    # Keep NaN separators as well as the peaks on either side of each gap.
+    valid = np.isfinite(values)
+    edges = np.union1d(np.linspace(0, len(t), bins + 1, dtype=int),
+                       np.flatnonzero(valid[1:] != valid[:-1]) + 1)
+    # Equal-width bins can be reduced together, retaining the original sample order.
+    lengths = np.diff(edges)
+    indices = np.empty((len(lengths), 2), dtype=int)
+    for size in np.unique(lengths):
+        group = lengths == size
+        starts = edges[:-1][group]
+        blocks = values[starts[:, None] + np.arange(size)]
+        indices[group, 0] = starts + blocks.argmin(axis=1)
+        indices[group, 1] = starts + blocks.argmax(axis=1)
+    indices.sort(axis=1)
+    indices = indices.ravel()
     return t[indices], values[indices]
+
+
+def window_limits(time_axis, t, width):
+    left = max(float(time_axis[0]), min(t-width/2, float(time_axis[-1])-width))
+    return left, min(left+width, float(time_axis[-1]))
 
 
 class SynchronizedPlot:
     def __init__(self, figure, trial, motion, channels=None, mode='wave',
-                 motion_signal='angle', unified=False, raw=False, coordinates=None, overlay2000=False,
+                 motion_signal=None, unified=False, raw=False, coordinates=None, overlay2000=False,
                  bandpass=False):
         self.figure, self.trial, self.motion = figure, trial, motion
+        self.gait = None
+        walking = isinstance(trial, GaitTrial)
+        baetens = trial.dataset == 'Baetens-2026'
+        self.bham = trial.dataset == 'BHaM_2026'
+        motion_signal = motion_signal or ('both' if walking or self.bham else 'angle')
+        if walking and channels is None:
+            channels = trial.knee_channels
         self.channels = list(range(len(trial.channels))) if channels is None else list(channels)
         emg_mode = 'heat' if mode == 'heat' else 'raw' if raw else 'bandpass' if bandpass else 'processed'
         self.settings = {'mode': emg_mode,
@@ -66,6 +89,8 @@ class SynchronizedPlot:
             raise ValueError('至少选择一个有效的运动坐标')
         self.settings['coordinates'] = self.selected_coordinates
         self.settings['body_reference'] = {
+            'K2MUSE': '固定髋点，双侧腿长按受试者记录，节段比例为示意',
+            'Baetens-2026': '固定髋点，左右腿等长，节段采用示意比例',
             'ULTra-MoCap': '首帧有效实测标记连线',
             'Quesada': '静止人体比例示意，按首帧肩位置定位；非测量的躯干与下肢',
             'Elbow-EMG-IMU': '固定人体示意比例，候选肘角度驱动屈伸',
@@ -76,24 +101,223 @@ class SynchronizedPlot:
             'ULTra-MoCap': 'IK 数值求导', 'Elbow-EMG-IMU': 'IMU 候选角度数值求导',
         }.get(trial.dataset, '原始速度文件')
         imu_preview = trial.dataset == 'Elbow-EMG-IMU'
+        if self.bham:
+            self.settings.update(speed=trial.metadata['speed'], velocity_source='Velocity',
+                                 joint_smoothing=trial.smoothed, preprocessing=trial.metadata.get('preprocessing'),
+                                 p95_uV=trial.metadata.get('p95_uV'),
+                                 body_reference=motion.note, emg_hz=3000, joint_hz=3000,
+                                 trial_ids=trial.metadata['trial_ids'].tolist())
         if imu_preview:
             self.settings['alignment'] = trial.metadata['alignment']
             if trial.metadata.get('angle_lowpass'):
                 self.settings['angle_lowpass'] = trial.metadata['angle_lowpass']
+        if walking:
+            self.settings.update(trial_id=trial.metadata['trial_id'],
+                                 velocity_method=trial.velocity_method, velocity_source=trial.velocity_source,
+                                 muscle_names=[trial.channel_names[c] for c in self.channels])
+            if motion.has_events:
+                self.settings.update(event_cutoff_s=motion.cutoff,
+                                     leg_lengths_m=dict(zip(('Right', 'Left'), trial.leg_lengths)))
+            if baetens:
+                self.settings.update(status=trial.metadata['status'], speed=trial.metadata['speed'],
+                                     emg_hz=1000, gon_hz=100, alignment='Shared first sample, no timestamps')
         self.axes, self.cursors, self.dynamic, self.raw_lines = [], [], [], []
+        self.scroll_width, self.scrolling_artists = None, []
         self.index, self.background, self.canvas = 0, None, None
         figure.clear()
         figure.set_facecolor('#fbfcfd')
         channel_labels = ([f'CH{i + 1}' for i in range(len(trial.channels))]
                           if imu_preview else trial.channels)
-        left_margin = .055
+        left_margin = .035 if walking else .055
+        motion_height = max(1.8, .85*len(self.selected_coordinates))
+        if self.bham:
+            motion_height = 6 if motion_signal == 'both' else 3
+        if walking:
+            motion_height = max(3.1, 5.6 - .36*(len(self.channels)-8))
+            if motion_signal == 'both' and len(self.selected_coordinates) > 2:
+                motion_height = max(motion_height, 7.)
         grid = figure.add_gridspec(2, 2, width_ratios=[1, 2.05],
-                                  height_ratios=[max(1.8, .85*len(self.selected_coordinates)), 6],
-                                  left=left_margin, right=.92, top=.93, bottom=.075,
-                                  hspace=.25 if imu_preview else .34, wspace=.22)
-        self.scene = figure.add_subplot(grid[:, 0], projection='3d')
-        self.build_scene()
-        motion_grid = grid[0, -1].subgridspec(len(self.selected_coordinates), 1, hspace=.22)
+                                  height_ratios=[motion_height, 6],
+                                  left=left_margin, right=.975 if walking or (self.bham and mode != 'heat') else .92,
+                                  top=.90 if walking else .93, bottom=.085 if walking else .075,
+                                  hspace=.20 if walking else .25 if imu_preview else .34,
+                                  wspace=.34 if walking else .22)
+        if walking:
+            self.gait = GaitScene(figure, grid[:, 0], motion, motion_signal,
+                                  highlight_knee=not baetens or 'knee_flexion_r' in self.selected_coordinates)
+            self.scene = self.gait.ax
+            self.dynamic.extend(self.gait.dynamic)
+            self.axes = gait_axes(figure, grid[0, -1], motion, self.selected_coordinates, motion_signal)
+            anchor = self.axes[0]
+        else:
+            self.scene = figure.add_subplot(grid[:, 0], projection='3d')
+            self.build_scene()
+            anchor = self.build_motion_axes(grid[0, -1], motion_signal)
+        if trial.cycle_spans:
+            colors = {'slow': '#d7e9f5', 'normal': '#d5eadd', 'fast': '#f6dfce'}
+            labels = {'slow': '慢速', 'normal': '常速', 'fast': '高速'}
+            seen = set()
+            for left, right, speed in trial.cycle_spans:
+                anchor.axvspan(left, right, color=colors[speed], alpha=.8, lw=0,
+                               label=labels[speed] if speed not in seen else None)
+                seen.add(speed)
+            anchor.legend(loc='upper right', ncols=3, frameon=False, fontsize=7)
+        bottom = grid[-1, -1]
+        if mode == 'heat':
+            trial.processed_emg()
+            ax = figure.add_subplot(bottom, sharex=anchor)
+            self.axes.append(ax)
+            values = trial.emg[:, self.channels].T
+            dt = float(np.median(np.diff(trial.time)))
+            edges = [0, *trial.metadata['gap_indices'], len(trial.time)] if self.bham else [0, len(trial.time)]
+            for left, right in zip(edges, edges[1:]):
+                image = ax.imshow(values[:, left:right], aspect='auto', origin='upper', interpolation='nearest',
+                                  extent=[trial.time[left] - dt/2, trial.time[right-1] + dt/2,
+                                          len(self.channels)-.5, -.5], cmap='viridis',
+                                  vmin=float(values.min()), vmax=float(values.max()))
+            ax.set_yticks(range(len(self.channels)), [
+                channel_labels[c] if self.bham else f'{channel_labels[c]} {trial.channel_names[c]}'
+                for c in self.channels], fontsize=7)
+            label = '肌电包络热图' if imu_preview else '处理后肌电'
+            if self.bham:
+                label = 'sEMG heatmap'
+            ax.set_title(f'{label} · {trial.emg_unit}', fontsize=9, loc='left')
+            # A dedicated outer inset avoids shrinking the shared time-axis width.
+            color_ax = ax.inset_axes([1.025, .12, .018, .76])
+            figure.colorbar(image, cax=color_ax, label=trial.emg_unit)
+        else:
+            sub = bottom.subgridspec(len(self.channels), 1, hspace=.14)
+            source_t, source_values = (trial.raw_emg() if raw else trial.bandpass
+                                       if bandpass else trial.processed_emg())
+            if self.bham:
+                source_t, source_values = trial.display_samples(source_values)
+            common = source_values[:, self.channels]
+            finite = common[np.isfinite(common)]
+            limits = (float(finite.min()), float(finite.max())) if finite.size else (-1., 1.)
+            if derived is not None:
+                derived_t, derived_values = derived
+                visible = derived_values[(derived_t >= trial.time[0]) & (derived_t <= trial.time[-1])][:, self.channels]
+                limits = min(limits[0], float(visible.min())), max(limits[1], float(visible.max()))
+            for row, channel in enumerate(self.channels):
+                ax = figure.add_subplot(sub[row], sharex=anchor)
+                self.axes.append(ax)
+                t, y = display_envelope(source_t, source_values[:, channel], trial.time[0], trial.time[-1])
+                color = ('#23796f' if baetens
+                         else side_colors[int(trial.channel_names[channel].startswith('LT '))] if walking
+                         else '#3278a5' if overlay2000 else EMG_COLORS[channel])
+                line, = ax.plot(t, y, color=color, lw=1 if overlay2000 else .65,
+                                label='sEMG envelope' if self.bham and not raw else
+                                'Raw EMG' if walking or self.bham else '100 Hz（原发布）' if overlay2000 else '肌电')
+                if derived is not None:
+                    display_t, display_y = display_envelope(derived_t, derived_values[:,channel],
+                                                           trial.time[0], trial.time[-1])
+                    derived_line, = ax.plot(display_t, display_y, color='#d0783b', lw=.9,
+                                            ls='--', alpha=.9, label='2000 Hz（新预处理）')
+                    self.raw_lines.append((derived_line, derived_t, derived_values[:,channel]))
+                if raw or trial.processed is not None:
+                    self.raw_lines.append((line, source_t, source_values[:, channel]))
+                ylabel = (trial.channel_label(channel) if walking
+                          else f'{channel_labels[channel]}\n{trial.channel_names[channel]}')
+                if self.bham:
+                    muscle = trial.channels[channel]
+                    ylabel = 'BIC\nBiceps' if muscle == 'BIC' else 'TRIlong\nTriceps long head'
+                    line.set_color({'BIC': '#207798', 'TRIlong': '#865487'}[muscle])
+                ax.set_ylabel(ylabel,
+                              rotation=0, ha='right', va='center', fontsize=7)
+                ax.tick_params(axis='y', labelsize=6, pad=1)
+                ax.yaxis.set_major_locator(matplotlib.ticker.MaxNLocator(2))
+                if walking:
+                    # A single symmetric range label stays legible even with 13 rows.
+                    samples = source_values[:, channel]
+                    finite = samples[np.isfinite(samples)]
+                    extent = (max(abs(x) for x in limits) if unified else
+                              np.abs(finite).max() if len(finite) else 0)
+                    # Baetens keeps the original sub-unit amplitudes.
+                    bound = (float(f'{1.05*extent:.2g}') if baetens and extent > 0
+                             else max(1, int(np.ceil(1.05*extent))))
+                    ax.set_ylim(-bound, bound)
+                    ax.set_yticks([0], [f'±{bound:g}'])
+                elif unified:
+                    pad = max((limits[1]-limits[0])*.08, 1e-6)
+                    ax.set_ylim(limits[0]-pad, limits[1]+pad)
+                if row == 0:
+                    label = {'raw': '原始肌电', 'bandpass': '20–450 Hz 带通肌电',
+                             'processed': '肌电包络' if imu_preview else '处理后肌电'}[emg_mode]
+                    title = ('100 / 2000 Hz 处理后肌电对照 · MVC 归一化值' if overlay2000
+                             else f'{label} · {self.settings["emg_unit"]}')
+                    if self.bham:
+                        title = ('Raw sEMG  /  V  /  3,000 Hz' if raw else
+                                 'sEMG envelope  /  Within-subject P95  /  3,000 Hz')
+                    elif baetens:
+                        title = 'Raw sEMG  /  1,000 Hz  /  Unit and side unspecified     ·     ± full scale'
+                    elif walking:
+                        title = 'Raw sEMG  /  μV  /  2,000 Hz     ·     ± full scale'
+                    ax.set_title(title, loc='left', fontsize=9, pad=6 if walking else 8)
+                    if overlay2000:
+                        ax.legend(loc='upper right', ncols=2, fontsize=6.5, frameon=False)
+        for ax in self.axes:
+            if self.bham:
+                for start in trial.metadata['trial_starts'][1:]:
+                    ax.axvline(trial.time[start], color='#637786', lw=.8, ls='--', alpha=.65)
+            ax.set_facecolor('white')
+            ax.grid(alpha=.15, lw=.6)
+            ax.tick_params(axis='x', labelbottom=False, labelsize=8)
+            cursor = ax.axvline(trial.time[0], color='#dc5260', lw=1, animated=True)
+            self.cursors.append(cursor)
+        self.axes[-1].tick_params(axis='x', labelbottom=True)
+        self.axes[-1].set_xlabel(trial.time_label)
+        self.axes[0].set_xlim(trial.time[0], trial.time[-1])
+        self.dynamic.extend(self.cursors)
+        heading = '运动与 EMG 候选对齐' if imu_preview else '运动与 EMG 同步查看'
+        if self.bham:
+            heading = 'Elbow motion' if motion.connected else 'Dynamometer disconnected'
+            heading += (f"  /  {trial.metadata['preprocessing']['joint_lowpass_hz']} Hz low-pass"
+                        if trial.smoothed else '  /  Raw joint channels')
+        if walking:
+            heading = {'angle': 'Joint angles', 'velocity': 'Angular velocity',
+                       'both': 'Angle and angular velocity'}[motion_signal] + '  /  100 Hz'
+            if motion_signal != 'angle':
+                heading += '  /  ' + {'sg21': 'SG 21 (cubic)', 'gradient': 'Finite differences',
+                                      'source': 'GON AngleDX'}[trial.velocity_method]
+            x = anchor.get_position().x0
+            figure.text(x, .917, 'Right   ━', color=side_colors[0], weight='bold')
+            figure.text(x+.08, .917, 'Left   - - -', color=side_colors[1], weight='bold')
+            if motion.has_events:
+                legend = '▲  Foot strike      ○  Foot off      Shading  =  stance'
+            elif motion_signal != 'angle' and trial.velocity_method == 'sg21':
+                legend = 'Gaps indicate missing data or incomplete SG windows'
+            else:
+                legend = 'Gaps indicate missing data'
+            figure.text(.975, .917, legend, ha='right', color='#415868', fontsize=8)
+        figure.suptitle(f'{trial.dataset} · {trial.title}  |  {heading}',
+                       x=left_margin, ha='left', fontsize=12 if walking else 14, color='#263c4b')
+        self.footer = figure.text(left_margin, .025, '', fontsize=8, color='#607581', animated=True)
+        self.dynamic.append(self.footer)
+        if walking:
+            # The moving labels are all Latin text. Avoid CJK font fallback on every frame.
+            for label in [*self.dynamic, *self.axes[-1].get_xticklabels()]:
+                if isinstance(label, matplotlib.text.Text):
+                    label.set_fontfamily('DejaVu Sans')
+
+    def build_motion_axes(self, grid, motion_signal):
+        trial, figure = self.trial, self.figure
+        if self.bham:
+            signals = ('angle', 'velocity') if motion_signal == 'both' else (motion_signal,)
+            rows = grid.subgridspec(len(signals), 1, hspace=.19)
+            for row, signal in enumerate(signals):
+                angle = signal == 'angle'
+                values = trial.angles if angle else trial.velocity
+                times, y = trial.display_samples(np.rad2deg(values[:, 0]))
+                ax = figure.add_subplot(rows[row], sharex=self.axes[0] if row else None)
+                self.axes.append(ax)
+                line, = ax.plot(*display_envelope(times, y, times[0], times[-1]),
+                                color='#ba602d' if angle else '#258274', lw=1)
+                self.raw_lines.append((line, times, y))
+                ax.set_ylabel('Position\n(°)' if angle else 'Velocity\n(°/s)',
+                              rotation=0, ha='right', va='center', fontsize=8)
+                ax.tick_params(axis='y', labelsize=8)
+            return self.axes[0]
+        motion_grid = grid.subgridspec(len(self.selected_coordinates), 1, hspace=.22)
         anchor = None
         for row, name in enumerate(self.selected_coordinates):
             j = trial.coordinates.index(name)
@@ -115,88 +339,7 @@ class SynchronizedPlot:
                     bbox={'facecolor': 'white', 'alpha': .7, 'edgecolor': 'none', 'pad': .5})
             ax.tick_params(axis='y', labelsize=7)
             ax.yaxis.set_major_locator(matplotlib.ticker.MaxNLocator(2))
-        if trial.cycle_spans:
-            colors = {'slow': '#d7e9f5', 'normal': '#d5eadd', 'fast': '#f6dfce'}
-            labels = {'slow': '慢速', 'normal': '常速', 'fast': '高速'}
-            seen = set()
-            for left, right, speed in trial.cycle_spans:
-                anchor.axvspan(left, right, color=colors[speed], alpha=.8, lw=0,
-                               label=labels[speed] if speed not in seen else None)
-                seen.add(speed)
-            anchor.legend(loc='upper right', ncols=3, frameon=False, fontsize=7)
-        bottom = grid[-1, -1]
-        if mode == 'heat':
-            trial.processed_emg()
-            ax = figure.add_subplot(bottom, sharex=anchor)
-            self.axes.append(ax)
-            values = trial.emg[:, self.channels].T
-            dt = float(np.median(np.diff(trial.time)))
-            image = ax.imshow(values, aspect='auto', origin='upper', interpolation='nearest',
-                              extent=[trial.time[0] - dt/2, trial.time[-1] + dt/2,
-                                      len(self.channels)-.5, -.5], cmap='viridis',
-                              vmin=float(values.min()), vmax=float(values.max()))
-            ax.set_yticks(range(len(self.channels)),
-                          [f'{channel_labels[c]} {trial.channel_names[c]}' for c in self.channels], fontsize=7)
-            label = '肌电包络热图' if imu_preview else '处理后肌电'
-            ax.set_title(f'{label} · {trial.emg_unit}', fontsize=9, loc='left')
-            # A dedicated outer inset avoids shrinking the shared time-axis width.
-            color_ax = ax.inset_axes([1.025, .12, .018, .76])
-            figure.colorbar(image, cax=color_ax, label=trial.emg_unit)
-        else:
-            sub = bottom.subgridspec(len(self.channels), 1, hspace=.14)
-            source_t, source_values = (trial.raw_emg() if raw else trial.bandpass
-                                       if bandpass else trial.processed_emg())
-            common = source_values[:, self.channels]
-            limits = float(common.min()), float(common.max())
-            if derived is not None:
-                derived_t, derived_values = derived
-                visible = derived_values[(derived_t >= trial.time[0]) & (derived_t <= trial.time[-1])][:, self.channels]
-                limits = min(limits[0], float(visible.min())), max(limits[1], float(visible.max()))
-            for row, channel in enumerate(self.channels):
-                ax = figure.add_subplot(sub[row], sharex=anchor)
-                self.axes.append(ax)
-                t, y = display_envelope(source_t, source_values[:, channel], trial.time[0], trial.time[-1])
-                line, = ax.plot(t, y, color='#3278a5' if overlay2000 else EMG_COLORS[channel],
-                                lw=1 if overlay2000 else .65, label='100 Hz（原发布）' if overlay2000 else '肌电')
-                if derived is not None:
-                    display_t, display_y = display_envelope(derived_t, derived_values[:,channel],
-                                                           trial.time[0], trial.time[-1])
-                    derived_line, = ax.plot(display_t, display_y, color='#d0783b', lw=.9,
-                                            ls='--', alpha=.9, label='2000 Hz（新预处理）')
-                    self.raw_lines.append((derived_line, derived_t, derived_values[:,channel]))
-                if raw or trial.processed is not None:
-                    self.raw_lines.append((line, source_t, source_values[:, channel]))
-                ax.set_ylabel(f'{channel_labels[channel]}\n{trial.channel_names[channel]}',
-                              rotation=0, ha='right', va='center', fontsize=7)
-                ax.tick_params(axis='y', labelsize=6, pad=1)
-                ax.yaxis.set_major_locator(matplotlib.ticker.MaxNLocator(2))
-                if unified:
-                    pad = max((limits[1]-limits[0])*.08, 1e-6)
-                    ax.set_ylim(limits[0]-pad, limits[1]+pad)
-                if row == 0:
-                    label = {'raw': '原始肌电', 'bandpass': '20–450 Hz 带通肌电',
-                             'processed': '肌电包络' if imu_preview else '处理后肌电'}[emg_mode]
-                    title = ('100 / 2000 Hz 处理后肌电对照 · MVC 归一化值' if overlay2000
-                             else f'{label} · {self.settings["emg_unit"]}')
-                    ax.set_title(title,
-                                 loc='left', fontsize=9, pad=8)
-                    if overlay2000:
-                        ax.legend(loc='upper right', ncols=2, fontsize=6.5, frameon=False)
-        for ax in self.axes:
-            ax.set_facecolor('white')
-            ax.grid(alpha=.15, lw=.6)
-            ax.tick_params(axis='x', labelbottom=False, labelsize=8)
-            cursor = ax.axvline(trial.time[0], color='#dc5260', lw=1, animated=True)
-            self.cursors.append(cursor)
-        self.axes[-1].tick_params(axis='x', labelbottom=True)
-        self.axes[-1].set_xlabel(trial.time_label)
-        self.axes[0].set_xlim(trial.time[0], trial.time[-1])
-        self.dynamic.extend(self.cursors)
-        heading = '运动与 EMG 候选对齐' if imu_preview else '运动与 EMG 同步查看'
-        figure.suptitle(f'{trial.dataset} · {trial.title}  |  {heading}',
-                       x=left_margin, ha='left', fontsize=14, color='#263c4b')
-        self.footer = figure.text(left_margin, .025, '', fontsize=8, color='#607581', animated=True)
-        self.dynamic.append(self.footer)
+        return anchor
 
     def build_scene(self):
         ax = self.scene
@@ -226,23 +369,30 @@ class SynchronizedPlot:
         ax.set_ylabel('Y (m)', fontsize=8)
         ax.set_zlabel('Z ↑ (m)', fontsize=8)
         ax.tick_params(labelsize=7)
-        ax.set_title('人体参照与上肢运动', fontsize=11, pad=35)
+        if self.bham:
+            ax.set_axis_off()
+        ax.set_title('Elbow schematic' if self.bham else '人体参照与上肢运动', fontsize=11, pad=35)
         self.arm_lines = [ax.plot([], [], [], color=color, lw=width, marker='o',
                                   markersize=6, solid_capstyle='round', animated=True)[0]
                           for color, width in [('#728b9a', 8), ('#3278a5', 7), ('#c89e75', 5)]]
         self.dynamic.extend(self.arm_lines)
-        self.scene_info = self.figure.text(.06, .18, '', fontsize=9,
+        self.scene_info = self.figure.text(.06, .16 if self.bham else .18, '', fontsize=9,
                                            color='#314957', va='top', animated=True)
         self.dynamic.append(self.scene_info)
         # Fixed explanatory note is deliberately visible in exported images.
         note = self.motion.label + ('\n灰色：首帧实测标记参照；彩色：右上肢标记'
                                     if self.trial.dataset == 'ULTra-MoCap'
                                     else '\n灰色：静止人体比例示意；彩色：运动侧上肢')
+        if self.bham:
+            note = 'Biodex position  /  Fixed shoulder' if self.motion.connected else 'No elbow tracking'
         ax.text2D(.0, 1.025, note, transform=ax.transAxes, fontsize=7, color='#8b674c', va='bottom')
         self.figure.text(.06, .12, self.motion.note.replace('；', '；\n').replace('。', '。\n').strip(),
                          fontsize=7, color='#8b674c', va='top')
 
     def reset_camera(self):
+        if self.gait:
+            self.gait.reset_camera()
+            return
         self.scene.view_init(elev=10, azim=-60)
         for setter, limits in zip((self.scene.set_xlim, self.scene.set_ylim, self.scene.set_zlim), self.limits):
             setter(*limits)
@@ -253,10 +403,49 @@ class SynchronizedPlot:
         canvas.draw()
 
     def after_draw(self, event):
+        if event.canvas.is_saving():
+            return
         self.background = self.canvas.copy_from_bbox(self.figure.bbox)
         self.paint()
 
+    def configure_scroll(self, width):
+        """Only the time-dependent artists move. Keep the frame, labels and y scales cached."""
+        for artist in self.scrolling_artists:
+            artist.set_animated(False)
+        self.scrolling_artists.clear()
+        self.scroll_width = width
+        for ax in self.axes:
+            ax.grid(width is None, axis='x')
+            ax.tick_params(axis='x', bottom=width is None or ax is self.axes[-1])
+            if width is not None:
+                self.scrolling_artists.extend(ax.collections)
+                self.scrolling_artists.extend(line for line in ax.lines if line not in self.cursors)
+        # The axes share absolute seconds. Draw ticks on the bottom axis only.
+        if width is not None:
+            self.scrolling_artists.append(self.axes[-1].xaxis)
+            for artist in self.scrolling_artists:
+                artist.set_animated(True)
+        self.background = None
+
+    def scroll_to(self, t, width):
+        """Prepare a stable peak-preserving trace once per width, then translate the view."""
+        start, end = self.trial.time[[0, -1]]
+        if end-start <= width:
+            if self.scroll_width is not None or self.axes[0].get_xlim() != (start, end):
+                self.set_range(start, end)
+            return
+        if width != self.scroll_width:
+            self.configure_scroll(width)
+            bins = int(np.ceil(1400 * (end-start) / width))
+            for line, times, values in self.raw_lines:
+                line.set_data(*display_envelope(times, values, start, end, bins=bins))
+        limits = window_limits(self.trial.time, t, width)
+        if self.axes[0].get_xlim() != limits:
+            self.axes[0].set_xlim(*limits)
+
     def set_range(self, left, right):
+        if self.scroll_width is not None:
+            self.configure_scroll(None)
         self.axes[0].set_xlim(left, right)
         for line, t, values in self.raw_lines:
             line.set_data(*display_envelope(t, values, left, right))
@@ -265,11 +454,46 @@ class SynchronizedPlot:
     def update(self, index):
         self.index = int(np.clip(index, 0, len(self.trial.time)-1))
         t = float(self.trial.time[self.index])
+        for cursor in self.cursors:
+            cursor.set_xdata([t, t])
+        if self.gait:
+            self.gait.update(self.index)
+            status = (f'Stride labels from {self.motion.cutoff:g} s' if self.motion.has_events
+                      else 'EMG and GON aligned at first sample')
+            if self.settings['motion_signal'] == 'both' and 'knee_flexion_r' in self.selected_coordinates:
+                j = self.trial.coordinates.index('knee_flexion_r')
+                q = np.rad2deg(self.trial.angles[self.index, j])
+                v = np.rad2deg(self.trial.velocity[self.index, j])
+                angle = f'{q:.1f}°' if np.isfinite(q) else '—'
+                speed = f'{v:.1f}°/s' if np.isfinite(v) else '—'
+                status = f'Right knee  {angle}  /  {speed}    ·    {status}'
+            for i, side in enumerate(('Right', 'Left')):
+                if not self.motion.valid[self.index, i]:
+                    reason = 'all three angles zero' if self.motion.zeros[self.index, i] else 'missing angles'
+                    status += f'    /    {side} leg hidden ({reason})'
+                elif abs(self.trial.angles[self.index, 4+i]) > np.pi/2:
+                    status += f'    /    {side} ankle outside ±90°'
+        else:
+            status = self.update_arm()
+        self.footer.set_text(f't = {t:.3f} s  ·  {self.index+1:,} / {len(self.trial.time):,}  ·  {status}')
+        if self.canvas is not None:
+            if self.background is None:
+                self.canvas.draw_idle()
+            else:
+                self.paint()
+
+    def update_arm(self):
         pose = self.motion.pose(self.index)
         for line, a, b in zip(self.arm_lines, pose[:-1], pose[1:]):
             line.set_data_3d(*np.stack([a, b]).T)
-        for cursor in self.cursors:
-            cursor.set_xdata([t, t])
+        if self.bham:
+            meta = self.trial.metadata
+            i = np.searchsorted(meta['trial_starts'], self.index, side='right') - 1
+            angle = np.rad2deg(self.trial.angles[self.index, 0])
+            velocity = np.rad2deg(self.trial.velocity[self.index, 0])
+            self.scene_info.set_text(f'Position  {angle:.1f}°     Velocity  {velocity:.1f}°/s'
+                                     if self.motion.connected else 'Joint channels unverified')
+            return f"Trial {meta['trial_ids'][i]}    ·    Dashed lines mark trial boundaries"
         text = []
         for name in self.trial.default_coordinates:
             if name not in self.trial.coordinates:
@@ -294,32 +518,28 @@ class SynchronizedPlot:
                   and not np.isfinite(self.trial.velocity[self.index, self.trial.coordinates.index('elbow_flexion')])):
                 text = ['当前时刻缺少候选角速度']
         self.scene_info.set_text('\n'.join(text))
-        self.footer.set_text(f't = {t:.3f} s  ·  {self.index+1:,} / {len(self.trial.time):,}  ·  {status}')
-        if self.canvas is not None:
-            if self.background is None:
-                self.canvas.draw_idle()
-            else:
-                self.paint()
+        return status
 
     def paint(self):
         if self.background is None:
             return
         self.canvas.restore_region(self.background)
-        for artist in self.dynamic:
+        for artist in self.scrolling_artists + self.dynamic:
             if artist.axes is None:
                 self.figure.draw_artist(artist)
             else:
                 artist.axes.draw_artist(artist)
-        self.canvas.blit(self.figure.bbox)
+        self.canvas.blit()
 
     @contextmanager
     def static(self):
-        for artist in self.dynamic:
+        artists = self.scrolling_artists + self.dynamic
+        for artist in artists:
             artist.set_animated(False)
         try:
             yield
         finally:
-            for artist in self.dynamic:
+            for artist in artists:
                 artist.set_animated(True)
             self.background = None
 

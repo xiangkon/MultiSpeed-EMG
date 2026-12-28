@@ -1,0 +1,9 @@
+{
+  "method_version": "ultra_direct_rad_s_v1",
+  "reference": "outputs/ULTra-MoCap/speed_decoding/experiments/gtca_loss_comparison/gtca_parameter_free_loss_v1_20261224",
+  "output_root": "outputs/ULTra-MoCap/speed_decoding/experiments/direct_rad_s",
+  "target_unit": "rad/s",
+  "target_scale_rad_s": 1.0,
+  "gtca_mixed_rule": "interval_mean",
+  "waveform_models": {"gtca": "c08_terminal_attention", "cnn": "cnn_expand", "cnn_lstm": "cnn_lstm"}
+}

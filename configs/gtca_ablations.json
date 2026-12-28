@@ -1,0 +1,21 @@
+{
+  "version": "gtca_ablations_v2",
+  "full": {
+    "ultra": "outputs/ULTra-MoCap/speed_decoding/experiments/l11_budget/ultra_direct_budget_v1_20261225",
+    "bham": "outputs/BHaM_2026/speed_decoding/bham_direct_l13_v1_20261226"
+  },
+  "mse_archive": "outputs/gtca_mse_l13/gtca_mse_l13_v2_20261226",
+  "reference": "outputs/gtca_l11_models/gtca_l11_direct_v1_20261225",
+  "structures": "configs/ultra_speed_decoding/gtca_interval_ablations.json",
+  "updates": 5000,
+  "validation_interval": 50,
+  "selection": "first minimum of equal-speed validation MSE",
+  "training": "mixed only, direct rad/s, Full and A1-A4 use the default, A5 full-batch MSE",
+  "default_mixed_loss": "max_mean_relative_rmse",
+  "bootstrap": 10000,
+  "statistics_seed": 20261221,
+  "correction": "Holm over 25 two-sided exact signed-rank tests on paired RMSE",
+  "secondary_r2": "Full minus A5, Holm separately over 5 speeds and 2 dataset means",
+  "secondary_nrmse": "A5 minus Full, Holm separately over 5 speeds and 2 dataset means",
+  "report": "docs/report/ULTra与BHaM跨速度肌电解码_GTCA_5000步上限.md"
+}

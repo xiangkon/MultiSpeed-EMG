@@ -1,0 +1,9 @@
+{
+  "version": "pyramid_losses_v1",
+  "archive": "outputs/gtca_l11_models/gtca_l11_direct_v1_20261225",
+  "baseline": "outputs/gtca_l11_models/pyramid_singles_v1_20261226",
+  "codes": ["MSE","max_mean_relative_rmse","L14","L15","L16","L17"],
+  "model": "pyramid",
+  "updates": 5000,
+  "target_scale_rad_s": 1.0
+}

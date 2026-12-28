@@ -2,11 +2,13 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG', ':4096:8')
 
 from src.elbow_cross_dataset import prepare, read_json
 
@@ -30,6 +32,8 @@ def main():
     evaluation.add_argument('--run', type=Path, required=True)
     stage = commands.add_parser('first-stage', help='Evaluate phase-one models on the exploratory 0 kg folds')
     stage.add_argument('run_id')
+    stage.add_argument('--gtca', action='store_true',
+                       help='Train only GTCA-Net on the archived first-stage waveform folds.')
     stage.add_argument('--workers', type=int, choices=range(1,7), default=3)
     stage.add_argument('--check', action='store_true')
     args = parser.parse_args()
@@ -42,10 +46,11 @@ def main():
         from src.elbow_cross_dataset.training import train_models
         print(train_models(args.manifest, exploratory=args.exploratory))
     elif args.command == 'first-stage':
-        if Path(args.run_id).name != args.run_id:
+        if Path(args.run_id).name != args.run_id or args.run_id == '..':
             parser.error('run_id must be a directory name')
         from src.elbow_cross_dataset.first_stage import run_study
-        output = run_study(ROOT/'configs/elbow_cross_dataset/first_stage_0kg.json',args.run_id,args.workers,check=args.check)
+        config = 'gtca_0kg.json' if args.gtca else 'first_stage_0kg.json'
+        output = run_study(ROOT/'configs/elbow_cross_dataset'/config,args.run_id,args.workers,check=args.check)
         if output is not None:
             print(output)
     else:

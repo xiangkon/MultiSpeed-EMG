@@ -1,0 +1,21 @@
+{
+  "method_version": "k2muse_trial01_five_muscles_v1",
+  "dataset": "datasets/K2MUSE",
+  "splits": "outputs/K2MUSE/trial01_qc/20261224_222724_v1/trial01_qc_and_splits.csv",
+  "output": "outputs/K2MUSE/speed_decoding",
+  "models": ["gtca", "cnn_lstm", "cnn", "mlp"],
+  "conditions": ["slow", "normal", "fast", "mixed"],
+  "seeds": [0, 1, 2, 3, 4],
+  "updates": 5000,
+  "batch_size": 64,
+  "validation_interval": 50,
+  "target_scale_rad_s": 1.7453292519943295,
+  "waveform_lr": 0.000148,
+  "waveform_gradient_clip": 1.0,
+  "mlp_lr": 0.001,
+  "gtca_mixed_weights": [11, 14, 11],
+  "optimizer": "Adam",
+  "selection": "minimum_equal_speed_validation_mse",
+  "cohort": "proposed_main",
+  "channels": ["RF", "VL", "VM", "BF", "ST"]
+}

@@ -1,0 +1,8 @@
+{
+  "version":"ultra_direct_budget_v1",
+  "reference":"outputs/gtca_l11_models/gtca_l11_direct_v1_20261225",
+  "singles":"outputs/ULTra-MoCap/speed_decoding/experiments/direct_rad_s/direct_v1_20261225_1429",
+  "limits":{"L11":[5000,10000,15000],"max_mean_relative_rmse":[5000],"L14":[5000]},
+  "selection":"lowest equal-speed validation MSE within prefix, first minimum",
+  "diagnostics":"per 50 updates: largest relative error group counts, sum of pre-clip full gradient norms and count above threshold by group"
+}

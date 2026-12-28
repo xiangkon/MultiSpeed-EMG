@@ -1,0 +1,9 @@
+{
+  "version": "gtca_shared_v1",
+  "bham": "outputs/BHaM_2026/speed_decoding/bham_dual_v1_20261225_165943",
+  "ultra": "outputs/ULTra-MoCap/speed_decoding/experiments/gtca_loss_comparison/gtca_group_normalized_v1_20261225",
+  "codes": ["L7","L8","L9","L10","L11","L12"],
+  "reference": "two chronological training-cycle folds, fixed last step, pooled out-of-fold RMSE",
+  "reference_seed": 0,
+  "selection": "minimum equal-speed validation MSE per fit; report every loss"
+}

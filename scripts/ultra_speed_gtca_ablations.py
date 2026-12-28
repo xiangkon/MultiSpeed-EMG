@@ -17,7 +17,7 @@ import torch
 from src.ultra_speed_decoding import previous_sources, raw_sat_study as study
 from src.ultra_speed_decoding.cohort import LEGACY_SUBJECTS, extend_reference, waveform_cohort
 from src.ultra_speed_decoding.data import ROOT, SPEEDS, configured_path, read_json, write_json
-from src.ultra_speed_decoding.gtca_ablation_models import build_gtca_ablation
+from src.ultra_speed_decoding.gtca_interval import build_model as build_gtca_ablation
 from src.ultra_speed_decoding.raw_sat_study import sha256
 
 
@@ -100,9 +100,20 @@ def comparison_sources(selection, identity, folders):
     return sources
 
 
-def main(run_id, workers, check, readouts=False, joint_stem=False, legacy_11=False):
+def main(run_id, workers, check, readouts=False, joint_stem=False, legacy_11=False, encoding=False,
+         interval=False):
     config = study.CONFIG.with_name('gtca_ablations.json')
     spec = read_json(config)
+    if encoding:
+        if legacy_11 or joint_stem or readouts:
+            raise ValueError('Encoding controls require the complete P02-P13 cohort')
+        extension = config.with_name('gtca_encoding.json')
+        spec.update(read_json(extension))
+    if interval:
+        if legacy_11 or joint_stem or readouts or encoding:
+            raise ValueError('Interval ablations require the complete P02-P13 cohort')
+        extension = config.with_name('gtca_interval_ablations.json')
+        spec.update(read_json(extension))
     if readouts or joint_stem:
         extension = config.with_name('gtca_joint_stem.json' if joint_stem else 'gtca_readouts.json')
         spec.update(read_json(extension))
@@ -123,6 +134,11 @@ def main(run_id, workers, check, readouts=False, joint_stem=False, legacy_11=Fal
             package/'__init__.py', package/'additional_models.py']
     if readouts or joint_stem:
         code.append(extension)
+    if encoding or interval:
+        code.extend([extension, package/'gtca_encoding.py', package/'data.py', package/'evaluation.py'])
+    code.append(package/'gtca_interval.py')
+    if interval:
+        code.extend([package/'gtca_no_channel.py', package/'gtca_loss_search.py', package/'training.py'])
     identity = dict(config=spec, dataset_sha256=sha256(dataset), baseline_sha256=sha256(baseline),
                     loss_manifest_sha256=sha256(archive/'manifest.json'),
                     components_manifest_sha256=sha256(components/'manifest.json'),
@@ -144,7 +160,7 @@ def main(run_id, workers, check, readouts=False, joint_stem=False, legacy_11=Fal
                 or any(record['identity'][k] != identity[k] for k in ('dataset_sha256','baseline_sha256'))):
             raise ValueError('Archived training protocol does not match the current dataset')
         identity['code'].update(reference_sources(record))
-    default = loss_spec['default_mixed_loss']
+    default = spec['archived']['Full']
     original = full['training_options'][default]
     if (original['trial_loss'] != loss_spec['losses'][default] or default != spec['archived']['Full']
             or full['training_options']['mse']['trial_loss'] is not None):
@@ -156,12 +172,21 @@ def main(run_id, workers, check, readouts=False, joint_stem=False, legacy_11=Fal
         subjects = data['subjects']
         if readouts:
             structures['A4a'] = dict(ablation='c07_gated_convolution', parameters=60261)
+    if interval:
+        from src.ultra_speed_decoding.gtca_interval import run_interval
+        return run_interval(configured_path(spec['output_root'])/run_id, workers, check, spec, identity,
+                            dataset, data, configs, jobs, original, train, verify_fit)
     options = {key:dict(original, ablation=entry['ablation']) for key, entry in structures.items()}
+    if encoding:
+        from src.ultra_speed_decoding.gtca_encoding import verify_references
+        mean_dir = verify_references(spec, identity, options, configs, subjects)
     run = configured_path(spec['output_root'])/run_id
     path = run/'manifest.json'
     planned = list(product(subjects, conditions, seeds))
     reused = {key:{(p,c,s):components/entry['ablation'] for p,c,s in planned
                    if p in LEGACY_SUBJECTS and c in spec['reuse'].get(key, [])} for key,entry in structures.items()}
+    if encoding:
+        reused['Mean'] = {job:mean_dir for job in planned if job[0] != 'P05'}
     if readouts and not legacy_11:
         reused['A4a'] = {(p,c,s): components/'c07_gated_convolution' if c=='slow' else prior/'A4'
                          for p,c,s in planned if p in LEGACY_SUBJECTS}
@@ -187,6 +212,13 @@ def main(run_id, workers, check, readouts=False, joint_stem=False, legacy_11=Fal
             raise ValueError('A4a must use the original c07 training protocol')
         folders['A4a'] = prior/'A4'
         manifest['readout_references'] = {'Full':str(folders['Full']), 'A4a':str(folders['A4a'])}
+    if encoding:
+        manifest['variants'] = dict(Full='GTCA-Net', A1='no channel branches', A2='no temporal blocks',
+                                    A3='last token', A4='mixed MSE', Mean='uniform pooling')
+        manifest['new_fits'] = {'A2':len(planned), 'Mean':len(planned)-len(reused['Mean'])}
+        manifest['inference'] = dict(main=['A1','A2','A3','A4'], expanded=['A1','A2','A3','A4','Mean'],
+            direct=['A2 vs A1','A3 vs Mean'], test='two-sided exact paired Wilcoxon, Holm per family',
+            unit='subject', bootstrap_resamples=10000, statistics_seed=20261221)
     for key, folder in folders.items():
         archived_files = read_json(folder.parent/'manifest.json')['evaluation_files']
         for name in ('subject_metrics.csv','subject_seed_means.csv','h1_performance_matrices.csv'):
@@ -235,24 +267,33 @@ def main(run_id, workers, check, readouts=False, joint_stem=False, legacy_11=Fal
             if verify_fit(fit,c,s,entry['parameters'],options[key]) != schedules[p,c,s]:
                 raise ValueError(f'Unpaired batch schedule for {fit}')
         with patch.object(study, 'build_raw_sat', build_gtca_ablation):
-            study.held_out(folder, dataset, data, conditions, seeds, ablation=entry['ablation'],
+            scope = dict(data, subjects=['P05']) if encoding and key == 'Mean' else data
+            study.held_out(folder, dataset, scope, conditions, seeds, ablation=entry['ablation'],
                            reused_fits=reused[key], model_label=f'GTCA-Net {key}')
         files.extend(f for f in folder.iterdir() if f.is_file())
         print('Evaluated', key, flush=True)
-    from src.ultra_speed_decoding import gtca_ablation_evaluation as evaluation
-    if joint_stem:
-        summarize, variants = evaluation.summarize_joint, evaluation.JOINT_VARIANTS
-    elif readouts:
-        summarize, variants = evaluation.summarize_readouts, evaluation.READOUT_VARIANTS
+    if encoding:
+        from src.ultra_speed_decoding import gtca_encoding_evaluation as evaluation
+        root = run.parent.parent
+        for source in evaluation.reference_metrics(root).values():
+            if sha256(source) != identity['metric_inputs'][source.relative_to(ROOT).as_posix()]:
+                raise ValueError(f'Changed reference metrics: {source}')
+        files.extend(evaluation.summarize_encoding(run, root))
     else:
-        summarize, variants = evaluation.summarize, evaluation.VARIANTS
-    with TemporaryDirectory(prefix='gtca_references_') as tmp:
-        comparisons = {key: folders[key] for key in variants}
-        if not legacy_11:
-            for key in variants:
-                if key not in structures:
-                    comparisons[key] = extend_reference(Path(tmp)/key, folders[key], extra/'p05_metrics.csv', key)
-        files.extend(summarize(run, comparisons))
+        from src.ultra_speed_decoding import gtca_ablation_evaluation as evaluation
+        if joint_stem:
+            summarize, variants = evaluation.summarize_joint, evaluation.JOINT_VARIANTS
+        elif readouts:
+            summarize, variants = evaluation.summarize_readouts, evaluation.READOUT_VARIANTS
+        else:
+            summarize, variants = evaluation.summarize, evaluation.VARIANTS
+        with TemporaryDirectory(prefix='gtca_references_') as tmp:
+            comparisons = {key: folders[key] for key in variants}
+            if not legacy_11:
+                for key in variants:
+                    if key not in structures:
+                        comparisons[key] = extend_reference(Path(tmp)/key, folders[key], extra/'p05_metrics.csv', key)
+            files.extend(summarize(run, comparisons))
     manifest.update(status='evaluated', evaluation_files={p.relative_to(run).as_posix():sha256(p) for p in files},
                     evaluation_code_sha256=sha256(Path(evaluation.__file__)))
     write_json(path, manifest)
@@ -266,6 +307,10 @@ if __name__ == '__main__':
     parser.add_argument('--workers', type=int, default=3, choices=range(1,5))
     parser.add_argument('--check', action='store_true')
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--interval', action='store_true',
+                      help='Use the selected interval-mean loss for the five paper ablations')
+    mode.add_argument('--encoding', action='store_true',
+                      help='Bypass the two temporal blocks and complete mean pooling for P05')
     mode.add_argument('--readouts', action='store_true',
                       help='Train A4b and A4c and compare with archived Full and A4a')
     mode.add_argument('--joint-stem', action='store_true',
@@ -273,4 +318,5 @@ if __name__ == '__main__':
     args = parser.parse_args()
     if Path(args.run_id).name != args.run_id or args.run_id in ('', '.', '..'):
         parser.error('Expected a directory name')
-    main(args.run_id, args.workers, args.check, args.readouts, args.joint_stem, args.legacy_11)
+    main(args.run_id, args.workers, args.check, args.readouts, args.joint_stem, args.legacy_11,
+         args.encoding, args.interval)

@@ -1,0 +1,5 @@
+{
+  "method_version": "bham_adaptive_mse_v1",
+  "adaptive_reference": "bham_adaptive_v1_20261225_194258",
+  "mixed_loss": "L1"
+}

@@ -14,7 +14,6 @@ from .evaluation import BINS, error_metrics, holm, speed_bin
 from .training import new_run
 
 BASE = ROOT/'outputs/ULTra-MoCap/speed_decoding/experiments/training_speed'
-REPORT = ROOT/'docs/report/ULTra低速角速度解码补充验证报告.md'
 STUDIES = dict(zip(
     ('ols', 'ridge', 'mlp', 'cnn_deep', 'cnn_lstm'),
     ('study_ols_rad_s_20261212_105455', 'study_ridge_rad_s_20261211_235245',

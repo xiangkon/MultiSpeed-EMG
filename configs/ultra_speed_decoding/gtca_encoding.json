@@ -1,0 +1,10 @@
+{
+  "method_version": "gtca_encoding_12_v1",
+  "structures": {
+    "A2": {"ablation": "gtca_no_blocks", "parameters": 11269},
+    "Mean": {"ablation": "gtca_a4b_mean", "parameters": 60241}
+  },
+  "mean_reference": "gtca_readouts/gtca_readouts_v1_20261221/A4b",
+  "paired_reference": "gtca_ablations/gtca_four_ablations_12_v1_20261222",
+  "reuse": {}
+}

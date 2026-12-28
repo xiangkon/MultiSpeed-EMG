@@ -1,0 +1,15 @@
+{
+  "version": "gtca_default_v1",
+  "model": "c08_terminal_attention",
+  "default_mixed_loss": "max_mean_relative_rmse",
+  "single_loss": "MSE",
+  "target_scale_rad_s": 1.0,
+  "updates": 5000,
+  "validation_interval": 50,
+  "batch_size": 64,
+  "waveform_lr": 0.000148,
+  "waveform_gradient_clip": 1,
+  "seeds": [0, 1, 2, 3, 4],
+  "reference": "outputs/gtca_l11_models/gtca_l11_direct_v1_20261225",
+  "output_root": "outputs/gtca_default"
+}

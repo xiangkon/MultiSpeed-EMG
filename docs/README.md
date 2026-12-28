@@ -1,46 +1,64 @@
 # MultiSpeed-EMG 研究文档
 
-**当前任务是用每位受试者的一个模型，连续估计慢速、常速和快速肘屈伸的角速度。** 默认方案为 GTCA-Net，三速混训使用分组平滑 RMSE。当前范围见[第一阶段 12 人结果](report/ULTra跨速度肌电解码第一阶段结果汇总（纳入P05，12人）.md)，[原 11 人结果](report/ULTra跨速度肌电解码第一阶段结果汇总.md)保留用于历史对照。
+**[GTCA-Net 两库最终报告](report/ULTra与BHaM跨速度肌电解码_GTCA_5000步上限.md)** 汇总 5,000 步上限下的损失公式、单训与混训、基线对照、消融实验及统计检验。
 
-| 要查的问题 | 文档 |
+[实验方案与数据处理](#实验方案与数据处理) · [各数据集的解码报告](#各数据集的解码报告) · [默认训练协议](#gtca-net-实验协议) · [本地复核](#本地复核) · [历史归档](#本地历史归档)
+
+## 实验方案与数据处理
+
+| 文档 | 内容 |
 |---|---|
-| 单训和混训相差多少？基线与四组消融的统计结果如何？ | [性能矩阵、配对检验与消融](report/ULTra跨速度肌电解码第一阶段结果汇总（纳入P05，12人）.md) |
-| 怎样组织论文和组会汇报？ | [论文式汇报](汇报/ULTra跨速度肌电解码论文式汇报.md) |
-| 为什么选择窗末查询架构？ | [十种候选架构的直接比较](report/SS-RawSAT十种直接训练架构比较_components_ten_v1_20261219.md)。该轮混训使用尺度归一化 MSE。 |
-| 为什么改用分组平滑 RMSE？ | [六种混训损失、逐人结果和置信区间](report/GTCA-Net三速损失函数比较_20261221.md) |
-| 怎样核对肌电、运动学与试次时间轴？ | [数据可视化](数据可视化.md) · [肌电预处理与运动区间](肌电信号预处理.md) |
+| [两库 GTCA-Net 消融方案](ULTra与BHaM跨速度肌电解码_GTCA_5000步消融实验方案.md) | Full 与 A1–A5 的分组、输入标准化、损失、配对控制及验收 |
+| [ULTra-MoCap 跨速度解码实验方案](ULTra-MoCap跨速度解码实验方案.md) | 角速度与肘角度的 H1、H2，时域特征基线及瞬时低速补充验证 |
+| [BHaM 双速度肌电解码实验方案](BHaM双速度肌电解码实验方案.md) | 第一阶段四模型对照、纳入范围、完整周期划分和统计判据 |
+| [数据可视化与肌电预处理](数据可视化与肌电预处理.md) | 五个数据集的查看器、时间轴及 ULTra 肌电处理与运动区间 |
+
+## 各数据集的解码报告
+
+| 数据集 | 评价范围 | 报告内容 |
+|---|---|---|
+| [ULTra-MoCap](report/ULTra-MoCap肘关节跨速度肌电解码报告.md) | 第一阶段 12 人，右肘屈伸，Slow、Normal、Fast | 四模型训练与测试矩阵、基线配对检验及早期瞬时低速补充验证 |
+| [BHaM](report/BHaM双速度肌电解码报告.md) | 22 人，肘关节 60°/s 和 120°/s | 四模型单训与混训对照、逐人变化及完整测试矩阵 |
+| [Baetens-2026](report/Baetens-2026右膝双路跨速度肌电解码报告.md) | 14 人，平地行走右膝，按整次重复留出 | 双路解码结果、实验方案与有效周期统计 |
+| [Elbow-EMG-IMU](report/Elbow-EMG-IMU_0kg_跨速度肌电解码报告.md) | 6 人，0 kg 候选主动屈曲核心段 | 三种基线、GTCA-Net 三速误差平衡、H1 与 H2 探索性评估及数据审查 |
+| [K2MUSE](report/K2MUSE右膝跨速度肌电解码报告.md) | 19 人，平地行走右膝，Trial01 三速配对 | 五路与双路解码对照、试次质检、步速与角速度求导对照 |
+
+跨数据集的历史对照见[探索实验汇总](report/ULTra与BHaM跨速度肌电解码训练步数及损失函数比较.md)，包括网络结构、消融、损失筛选和训练步数。论文与组会材料见[慢速精度保持研究](汇报/多速度混合训练下肘关节角速度肌电解码的慢速精度保持.md)。
 
 ## GTCA-Net 实验协议
 
-ULTra-MoCap 右肘屈伸默认纳入 P02–P13 共 12 人，含 P05，仅排除 P01。每人每档各 1 条记录，共 36 条。按 `datasets/ULTra-MoCap/dataset_config.json` 读取确认的运动区间。每名受试者独立训练。先按时间顺序将完整周期分给训练、验证和测试集（约 60%、20%、20%），再在各段内滤波和分窗。Slow、Normal、Fast 测试段分别有 3,493、4,118、4,017 个窗口。
+ULTra 和 BHaM 共用[默认配置](../configs/gtca_default.json)，每名受试者独立建模。BHaM 纳入 22 人，按 60°/s 和 120°/s 两档训练，通道及抽样见[两库消融方案](ULTra与BHaM跨速度肌电解码_GTCA_5000步消融实验方案.md)。下表列出 ULTra 的三速设置。
+
+ULTra-MoCap 右肘屈伸默认纳入 P02–P13 共 12 人，仅排除 P01。每人每档各 1 条记录，共 36 条。按 `datasets/ULTra-MoCap/dataset_config.json` 读取确认的运动区间。先按时间顺序将完整周期分给训练、验证和测试集（约 60%、20%、20%），再在各段内滤波和分窗。Slow、Normal、Fast 测试段分别有 3,493、4,118、4,017 个窗口。
 
 | 环节 | 当前设置 |
 |---|---|
 | 输入 | 肱二头肌和肱三头肌两路原始肌电（IM EMG4、IM EMG5），2 kHz，四阶 20–450 Hz 零相位带通。每窗 200 ms，每通道 400 点，步长 20 ms。标准化只拟合训练池。 |
 | 标签 | 在各划分内对 100 Hz 的肘关节逆运动学角度用 21 帧、三阶 Savitzky–Golay 滤波器求导，预测窗末有符号角速度（rad/s）。 |
 | 模型 | [c08_terminal_attention](../src/ultra_speed_decoding/temporal_components.py)，62,341 个参数。分流卷积和融合卷积生成 20 个时间位置，两个时序块提取局部特征，窗末查询注意力汇总全窗。推理只输入双路肌电。 |
-| 训练 | 三种单训用普通 MSE。混训按 Slow、Normal、Fast 分别计算平滑 RMSE，权重为 0.30、0.42、0.28，平滑尺度 0.15 rad/s。Adam 学习率 0.000148，批大小 64，梯度范数上限 1。每次 5,000 步，每 50 步按训练速度等权的验证 MSE 选权。 |
+| 训练 | 单训用 MSE。混训以训练周期内两折交叉预测的同档 RMSE 为参照，取批内各档相对 RMSE 的最大值与算术均值的平均。直接输出 rad/s。Adam 学习率 0.000148，批大小 64，梯度范数上限 1。每次 5,000 步，每 50 步按各训练档等权验证 MSE 选步。 |
 | 评价 | 同一测试速度固定留出窗口。先在每人内平均种子 0–4，再对 12 人等权平均。主表报告组均值之比，配对分析使用逐人差值。10% 是组均值增幅的工程参考线。 |
 
 ### 本地复核
 
-从仓库根目录使用 Conda `pt` 和 CUDA。以下检查沿用本地冻结特征、历史检查点和训练批次索引，在临时目录短程训练，不生成正式结果。
+从仓库根目录使用 Conda `pt` 和 CUDA。以下检查沿用本地冻结特征、训练周期参考误差、历史检查点和训练批次索引，每库用首位受试者和种子 0 检查 5,000 步选步流程，不生成正式结果。
 
 ```powershell
 conda run --no-capture-output -n pt python scripts/ultra_speed_gtca_losses.py check_loss --check
-conda run --no-capture-output -n pt python scripts/ultra_speed_gtca_ablations.py check_ablation --check
+conda run --no-capture-output -n pt python scripts/bham_gtca.py check_bham --check
 ```
 
-正式运行时去掉 `--check`，将运行标识换成新的目录名。损失入口默认训练当前方案，`--all-losses` 比较六种损失。消融入口补训 A2、A3、A4。两个 GTCA 入口和 `ultra_speed_raw_sat.py` 默认读取[12 人波形实验配置](../configs/ultra_speed_decoding/waveform_cohort.json)，逐一核对原 11 人与 P05 的数据划分。仅复现旧范围时加 `--legacy-11`。
+正式运行时去掉 `--check`，将运行标识换成新的目录名。两库的默认入口分别训练 60、110 个混训模型，在 `outputs/gtca_default/<数据集>/<运行标识>/` 保存清单、权重和评估结果。默认消融使用[两库消融入口](../scripts/gtca_ablations.py)及[消融配置](../configs/gtca_ablations.json)。[MSE 对照入口](../scripts/gtca_mse_comparison.py)复核历史同速单训及混训结果。
+
+## 历史实验与复核
+
+早期架构筛选采用尺度归一化 MSE，见[十种候选架构的验证排名](../outputs/ULTra-MoCap/speed_decoding/experiments/temporal_components_ten/components_ten_v1_20261219/validation_ranking.csv)。[瞬时低速验证结果](report/ULTra-MoCap肘关节跨速度肌电解码报告.md#瞬时低速补充验证)沿用早期冻结的五模型测试集。
+
+ULTra 的 `--all-losses` 等专用选项沿用原对照设计。原始单库消融入口 `ultra_speed_gtca_ablations.py` 和 BHaM 第一阶段矩阵入口 `bham_speed.py` 保留对应历史协议。
 
 损失比较另补训 P05 的 5 个尺度归一化混训对照。读出比较另补训 P05 的 20 个固定权重读出对照。其余归档对照按相同受试者和测试窗口汇总。具体依赖见[损失配置](../configs/ultra_speed_decoding/gtca_loss_comparison.json)和[原消融配置](../configs/ultra_speed_decoding/gtca_ablations.json)。`datasets/` 和 `outputs/` 由 Git 忽略，归档结果链接需在具备本地数据和运行目录的环境中打开。
 
-后续训练、统计和报告默认只用 12 人。报告按[四组消融配置](../configs/ultra_speed_decoding/gtca_report_12.json)编号，A1 为联合替换双路编码和局部时间卷积，A2 为移除门控通道分支，A3 为仅取末端特征，A4 为普通 MSE 混训。历史入口和归档目录保留当时的编号。
-
-## 补充研究
-
-- **试次速度与瞬时速度**　Slow 表示整条慢速试次，瞬时低速也出现在其他试次的停顿和换向附近。早期研究分别以 H1 和 H2 检验这两个问题。参见[角速度假设与划分细节](ULTra跨速度肌电解码假设验证.md)、[肘角度协议](ULTra跨速度肘角度解码假设验证.md)、[低速补充验证设计](ULTra低速角速度解码补充验证指导.md)和[低速验证结果](report/ULTra低速角速度解码补充验证报告.md)。
-- **Elbow-EMG-IMU**　0 kg 试次只评价候选主动屈曲段。参见[数据审查](report/Elbow-EMG-IMU_0kg_节点1数据可用性审查_20261214_200449.md)和[早期 H1、H2 探索性评估](report/Elbow-EMG-IMU_0kg_探索性评估_20261214_225538_083792.md)。第一阶段汇总另列波形基线结果，尚未在该数据集评价 GTCA-Net。
+[ULTra 候选 4 的五组消融](report/ULTra与BHaM跨速度肌电解码训练步数及损失函数比较.md#候选-4-的五组消融)中，A1 移除局部时间卷积分支，A2 移除门控通道分支，A3 移除两个编码块，A4 仅取窗末特征，A5 改用全批次 MSE 混训。12 月 22 日的[早期四组配置](../configs/ultra_speed_decoding/gtca_report_12.json)沿用当时的编号。
 
 ## 本地历史归档
 

@@ -3,6 +3,8 @@ import importlib.util
 
 import numpy as np
 
+from .gait import GaitMotion, GaitTrial
+
 
 def body_reference(shoulder, height_cm, lengths):
     """Stationary standing silhouette anchored to the first moving shoulder.
@@ -93,6 +95,24 @@ class ElbowImuMotion:
         return planar_arm_pose(self.lengths, 0., self.elbow[index])
 
 
+class BhamMotion(ElbowImuMotion):
+    label = 'Biodex elbow schematic'
+    note = 'Position drives flexion with a fixed shoulder and wrist.\nSegment lengths are illustrative.'
+
+    def __init__(self, trial):
+        self.connected = trial.metadata['speed'] != 'Metronome'
+        if self.connected:
+            super().__init__(trial)
+        else:
+            self.label = 'Metronome only'
+            self.note = 'Dynamometer arm disconnected.\nJoint channels do not measure elbow motion.'
+
+    def pose(self, index):
+        if not self.connected:
+            return np.full((4, 3), np.nan)
+        return super().pose(index)
+
+
 class OpenSimMotion:
     """Use OpenSim's own constraint assembly and scaled model body frames."""
     label = 'OpenSim 模型驱动 · 骨架示意'
@@ -130,6 +150,14 @@ class OpenSimMotion:
 
 
 def create_motion(trial, backend='auto'):
+    if trial.dataset == 'BHaM_2026':
+        if backend not in ('auto', 'schematic'):
+            raise ValueError('BHaM_2026 支持 --motion auto 或 schematic')
+        return BhamMotion(trial)
+    if isinstance(trial, GaitTrial):
+        if backend not in ('auto', 'schematic'):
+            raise ValueError(f'{trial.dataset} 双侧下肢示意支持 --motion auto 或 schematic')
+        return GaitMotion(trial)
     if trial.dataset == 'Elbow-EMG-IMU':
         if backend not in ('auto', 'schematic'):
             raise ValueError('Elbow-EMG-IMU 使用候选肘角度驱动示意动画，请选择 --motion auto 或 schematic')

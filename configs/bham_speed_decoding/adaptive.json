@@ -1,0 +1,13 @@
+{
+  "method_version": "bham_adaptive_v1",
+  "first_stage": "bham_dual_v1_20261225_165943",
+  "second_stage": "bham_gtca_loss_v1_20261225_184213",
+  "models": ["gain", "decoupled"],
+  "mixed_loss": "L4",
+  "gain_range": 0.5,
+  "bias_range_rad_s": 0.2,
+  "identity_weight": 0.01,
+  "amplitude_range_factor": 4,
+  "waveform_weight": 0.1,
+  "log_amplitude_weight": 0.1
+}

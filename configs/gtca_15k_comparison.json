@@ -1,0 +1,14 @@
+{
+  "version": "gtca_direct_15k_v1",
+  "mixed_runs": {
+    "bham": "outputs/BHaM_2026/speed_decoding/bham_l11_budget_v1_20261226",
+    "ultra": "outputs/ULTra-MoCap/speed_decoding/experiments/l11_budget/ultra_direct_budget_v1_20261225"
+  },
+  "models": {"gtca":62341,"cnn_lstm":117537,"cnn":62817,"mlp":2561},
+  "updates":15000,
+  "target_scale_rad_s":1.0,
+  "target_unit":"rad/s",
+  "loss":"L11 for GTCA mixed only, MSE otherwise",
+  "selection":"first minimum validation MSE averaged equally over training speeds, evaluated every 50 steps",
+  "inference":"Two-sided exact paired Wilcoxon on participant RMSE after seed averaging. Holm across datasets and baselines within each endpoint, separate overall and per-speed families."
+}

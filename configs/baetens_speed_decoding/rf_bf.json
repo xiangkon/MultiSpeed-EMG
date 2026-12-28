@@ -1,0 +1,21 @@
+{
+  "method_version": "baetens_rf_bf_ultra_v1",
+  "dataset": "datasets/Baetens-2026",
+  "splits": "outputs/Baetens-2026/cycle_splits/20261225_113815_v1/rf_bf_cycles.csv",
+  "output": "outputs/Baetens-2026/speed_decoding",
+  "cohort": "at_least_10_valid_cycles_per_speed",
+  "channels": ["RF", "BF"],
+  "models": ["gtca", "cnn_lstm", "cnn", "mlp"],
+  "conditions": ["slow", "normal", "fast", "mixed"],
+  "seeds": [0, 1, 2, 3, 4],
+  "updates": 5000,
+  "batch_size": 64,
+  "validation_interval": 50,
+  "target_scale_rad_s": 1.7453292519943295,
+  "waveform_lr": 0.000148,
+  "waveform_gradient_clip": 1.0,
+  "mlp_lr": 0.001,
+  "gtca_mixed_weights": [11, 14, 11],
+  "optimizer": "Adam",
+  "selection": "minimum_equal_speed_validation_mse"
+}

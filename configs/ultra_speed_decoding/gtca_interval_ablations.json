@@ -1,0 +1,12 @@
+{
+  "method_version": "gtca_interval_ablations_12_v1",
+  "reference_run": "gtca_loss_comparison/gtca_parameter_free_loss_v1_20261224",
+  "mixed_loss": "interval_mean",
+  "structures": {
+    "A1": {"ablation": "gtca_no_time", "parameters": 61317, "conditions": ["slow", "normal", "fast", "mixed"]},
+    "A2": {"ablation": "gtca_no_channel", "parameters": 12293, "conditions": ["mixed"]},
+    "A3": {"ablation": "gtca_no_blocks", "parameters": 11269, "conditions": ["mixed"]},
+    "A4": {"ablation": "gtca_a4c_last", "parameters": 60241, "conditions": ["mixed"]}
+  },
+  "reuse": {}
+}

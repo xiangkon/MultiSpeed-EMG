@@ -1,6 +1,7 @@
 {
   "method_version": "gtca_loss_comparison_v1",
-  "default_mixed_loss": "group_rmse",
+  "default_mixed_loss": "max_mean_relative_rmse",
+  "comparison_mixed_loss": "group_rmse",
   "reference": "outputs/ULTra-MoCap/speed_decoding/experiments/gtca_matrix/gtca_matrix_v1_20261221/c08_terminal_attention",
   "protocol": "raw_sat_single_scale_five_normalized.json",
   "output_root": "outputs/ULTra-MoCap/speed_decoding/experiments/gtca_loss_comparison",

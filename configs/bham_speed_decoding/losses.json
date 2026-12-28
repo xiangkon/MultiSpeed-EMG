@@ -1,0 +1,8 @@
+{
+  "method_version": "bham_gtca_loss_v1",
+  "reference": "bham_dual_v1_20261225_165943",
+  "losses": ["L1", "L2", "L3", "L4", "L5", "L6"],
+  "auxiliary_weights": [0.1, 1.0],
+  "selection": "minimum mean best validation MSE over subjects, seeds and speeds",
+  "variance_floor_relative": 0.000001
+}

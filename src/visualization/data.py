@@ -40,12 +40,21 @@ def read_csv(path):
 
 def discover(root, dataset='quesada'):
     """Discover complete trials using the selected dataset layout."""
+    if dataset == 'bham':
+        from .bham import discover_bham
+        return discover_bham(root)
     if dataset == 'ultra':
         from .ultra import discover_ultra
         return discover_ultra(root)
     if dataset == 'elbow':
         from .elbow import discover_elbow
         return discover_elbow(root)
+    if dataset == 'k2muse':
+        from .k2muse import discover_k2muse
+        return discover_k2muse(root)
+    if dataset == 'baetens':
+        from .baetens import discover_baetens
+        return discover_baetens(root)
     root = Path(root).resolve()
     required = {'emgFilt.csv', 'emgRaw.csv', 'humanPositions.csv',
                 'humanVelocities.csv', 'muscleTorque.csv'}
@@ -126,12 +135,21 @@ class Trial:
 
 
 def load_trial(path, dataset='quesada', processed_root=None):
+    if dataset == 'bham':
+        from .bham import load_bham
+        return load_bham(path)
     if dataset == 'ultra':
         from .ultra import load_ultra
         return load_ultra(path, processed_root)
     if dataset == 'elbow':
         from .elbow import load_elbow
         return load_elbow(path)
+    if dataset == 'k2muse':
+        from .k2muse import load_k2muse
+        return load_k2muse(path)
+    if dataset == 'baetens':
+        from .baetens import load_baetens
+        return load_baetens(path)
     path = Path(path).resolve()
     channels, emg_time, emg = read_csv(path / 'emgFilt.csv')
     if channels != CHANNELS:

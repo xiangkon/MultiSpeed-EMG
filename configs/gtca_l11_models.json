@@ -1,0 +1,14 @@
+{
+  "version": "gtca_l11_direct_v1",
+  "target_unit": "rad/s",
+  "target_scale_rad_s": 1.0,
+  "loss": "L11 max of physical batch RMSE / training-only cross-fit RMSE",
+  "control": "gtca",
+  "scale_archive": "outputs/gtca_shared_losses/gtca_shared_v1_20261225",
+  "scale_control": "gtca_fixed_reference",
+  "scale_tests": "direct with fixed reference vs original, direct with refit vs original, direct with refit vs fixed reference. Holm 15 speed and 6 overall tests separately.",
+  "baselines": "frozen MSE baselines from the previous 15 comparisons",
+  "variants": ["magnitude","multiscale","envelope","pyramid","compact"],
+  "selection": "Minimize mean across datasets of mean across speeds of cohort validation RMSE divided by original GTCA L11 validation RMSE. Tie by list order.",
+  "inference": "Exact two-sided paired Wilcoxon after averaging seeds. Holm over 25 variant vs original speed tests and 10 overall tests separately. Baselines: 15 speed tests and 6 overall tests per architecture, plus pooled correction across all five variants."
+}

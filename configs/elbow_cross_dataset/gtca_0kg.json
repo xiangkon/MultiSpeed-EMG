@@ -1,0 +1,8 @@
+{
+  "method_version": "elbow_imu_gtca_interval_mean_v1",
+  "reference_run": "outputs/Elbow-EMG-IMU/cross_dataset/first_stage/elbow_first_stage_0kg_v1_20261218",
+  "output_root": "outputs/Elbow-EMG-IMU/cross_dataset/first_stage",
+  "models": ["gtca"],
+  "architecture": "c08_terminal_attention",
+  "mixed_weight_rule": "interval_mean"
+}

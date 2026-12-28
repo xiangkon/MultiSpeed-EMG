@@ -4,7 +4,8 @@ import numpy as np
 import torch
 
 
-GTCA_LOSSES = ('normal_compensation', 'group_rmse', 'normal_calibration',
+NORMALIZED = ('L3', 'L4')
+GTCA_LOSSES = (*NORMALIZED, 'normal_compensation', 'group_rmse', 'normal_calibration',
                'normal_concordance', 'robust_flanks')
 
 
@@ -25,7 +26,14 @@ def prepare_gtca_loss(spec, y, train, pools, speeds, q):
         rms = np.array([np.sqrt(np.mean(train[s]['y'][pools[s]]**2)) for s in speeds])
         metadata['training_target_rms_rad_s'] = dict(zip(speeds, rms.tolist()))
         scale = np.maximum(rms, spec['rms_floor_rad_s']) / q
-    if name == 'normal_compensation':
+    if name in NORMALIZED:
+        rms = np.array([np.sqrt(np.mean(train[s]['y'][pools[s]].astype(float)**2)) for s in speeds])
+        if not np.isfinite(rms).all() or np.any(rms <= 0):
+            raise ValueError('Expected positive finite training RMS for each speed')
+        metadata['training_target_rms_rad_s'] = dict(zip(speeds, rms.tolist()))
+        divisor = y.new_tensor(rms / q)
+        weights = np.ones(3)
+    elif name == 'normal_compensation':
         weights = scale ** (-2 * spec['alpha'])
         weights[1] *= spec['normal_multiplier']
     else:
@@ -52,6 +60,10 @@ def prepare_gtca_loss(spec, y, train, pools, speeds, q):
             fraction = spec['robust_fraction'] * (batch_groups != 1).to(error.dtype)
             squared = squared + fraction * (robust - squared)
         mse = (average * squared).sum(dim=1)
+        if name == 'L3':
+            return (mse / divisor.square()).mean()
+        if name == 'L4':
+            return (mse.sqrt() / divisor).mean()
         if name == 'group_rmse':
             return (weights * (torch.sqrt(mse + smoothing**2) - smoothing)).sum()
         loss = (weights * mse).sum()

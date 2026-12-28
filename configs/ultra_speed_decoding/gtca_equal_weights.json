@@ -1,0 +1,5 @@
+{
+  "method_version": "gtca_equal_weights_12_v1",
+  "reference_run": "gtca_loss_comparison_v1_20261221",
+  "weights": [0.3333333333333333, 0.3333333333333333, 0.3333333333333333]
+}

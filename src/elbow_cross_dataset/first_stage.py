@@ -11,7 +11,7 @@ from .data import ROOT, SPEEDS, read_json, prepare, write_json
 from .training import load_split
 from ..preprocessing.emg import sha256
 from ..ultra_speed_decoding.evaluation import write_csv
-from ..ultra_speed_decoding.raw_sat import RawSAT
+from ..ultra_speed_decoding.raw_sat import RawSAT, build_raw_sat
 from ..ultra_speed_decoding.raw_sat_study import fit, waveform
 from ..ultra_speed_decoding.raw_waveform_controls import WaveformControl
 from ..ultra_speed_decoding.training import SpeedMLP
@@ -52,6 +52,35 @@ def input_key(model):
     return 'x' if model=='mlp' else 'waveform'
 
 
+def gtca_reference(spec):
+    """Use the first-stage waveforms, budget and seeds without regenerating folds."""
+    from ..ultra_speed_decoding.gtca_loss_search import weights_for
+
+    reference = ROOT/spec['reference_run']
+    plan = read_json(reference/'plan.json')
+    complete = read_json(reference/'complete.json')
+    prepared = reference/'folds'/'manifest.json'
+    if complete['status'] != 'evaluated' or sha256(prepared) != plan['prepared_sha256']:
+        raise ValueError('Expected the evaluated Elbow first-stage waveform folds')
+    for file, digest in complete['evaluation_files'].items():
+        if sha256(reference/file) != digest:
+            raise ValueError(f'Changed first-stage results: {file}')
+    manifest = read_json(prepared)
+    conditions = {s: [s] for s in SPEEDS}
+    conditions['mixed'] = list(SPEEDS)
+    if (manifest['config']['conditions'] != conditions or spec['models'] != ['gtca']
+            or spec['architecture'] != 'c08_terminal_attention' or spec['mixed_weight_rule'] != 'interval_mean'):
+        raise ValueError('Expected three ordered speeds and the interval-mean GTCA-Net protocol')
+    for key in ('seeds', 'training', 'target_scale_rad_s', 'variance_floor_uv2', 'frozen_reference'):
+        spec[key] = plan['config'][key]
+    spec['networks'] = {}
+    # Interval averaging uses only the order of the three speeds.
+    weights = weights_for(spec['mixed_weight_rule'], np.arange(len(SPEEDS)))
+    spec['gtca_loss'] = dict(name='group_rmse', weights=weights, smoothing_rad_s=0.)
+    spec['reference_sha256'] = {f: sha256(reference/f) for f in ('plan.json', 'complete.json')}
+    return prepared
+
+
 def fit_one(manifest_path, output, spec, job):
     subject, fold, condition, name, seed = job
     folder = output/'fits'/subject/f'fold_{fold}'/condition/name/f'seed_{seed}'
@@ -77,7 +106,10 @@ def fit_one(manifest_path, output, spec, job):
         budget['gradient_clip'] = float('inf')
     options = dict(training_speeds=speeds,matched_to=None,training=budget,network=net)
     loss = spec['raw_sat_loss'] if name=='raw_sat' and condition=='mixed' else None
+    if name == 'gtca' and condition == 'mixed':
+        loss = spec['gtca_loss']
     result,history = fit(train,valid,options,seed,spec['variance_floor_uv2'],pools,
+                         ablation=spec['architecture'] if name == 'gtca' else None,
                          mlp=name=='mlp',control=control,trial_loss=loss)
     folder.mkdir(parents=True,exist_ok=True)
     torch.save(result.pop('state_dict'),folder/'weights.pt')
@@ -94,8 +126,11 @@ def evaluate_matrix(output, manifest_path, spec):
 
     manifest = read_json(manifest_path)
     nets = {}
-    for name in MODELS:
-        if name=='raw_sat':
+    models = spec.get('models', MODELS)
+    for name in models:
+        if name == 'gtca':
+            model = build_raw_sat([0.,0.],[1.,1.],spec['target_scale_rad_s'],spec['architecture'])
+        elif name=='raw_sat':
             model = RawSAT([0.,0.],[1.,1.],spec['target_scale_rad_s'])
         elif name=='mlp':
             model = SpeedMLP([0.]*6,[1.]*6,dict(hidden_sizes=[64,32],target_scale_rad_s=spec['target_scale_rad_s']))
@@ -110,7 +145,7 @@ def evaluate_matrix(output, manifest_path, spec):
                 reference = read_test(manifest_path,manifest,details)
                 split = details['files']['test']
                 raw = load_split(manifest_path.parent,manifest,split,SPEEDS,'waveform')
-                for condition, name, seed in product(manifest['config']['conditions'],MODELS,spec['seeds']):
+                for condition, name, seed in product(manifest['config']['conditions'],models,spec['seeds']):
                     folder = output/'fits'/subject/f'fold_{fold}'/condition/name/f'seed_{seed}'
                     receipt = read_json(folder/'receipt.json')
                     assert sha256(folder/'weights.pt')==receipt['files']['weights.pt']
@@ -147,7 +182,7 @@ def evaluate_matrix(output, manifest_path, spec):
         by_subject.append(dict(model=name,subject=subject,condition=condition,test_speed=speed,
             **{k:float(np.mean([row[k] for row in group])) for k in metrics_used}))
     matrix = []
-    for name,condition,speed in product(MODELS,manifest['config']['conditions'],SPEEDS):
+    for name,condition,speed in product(models,manifest['config']['conditions'],SPEEDS):
         group = [row for row in by_subject if (row['model'],row['condition'],row['test_speed'])==(name,condition,speed)]
         assert len(group)==len(manifest['subjects'])
         matrix.append(dict(model=name,condition=condition,test_speed=speed,
@@ -162,19 +197,27 @@ def run_study(config, run_id, workers, *, check=False):
     spec = read_json(config)
     output = root/spec['output_root']/run_id
     output.mkdir(parents=True,exist_ok=True)
-    spec['networks'] = {name:read_json(root/path)['network'] for name,path in spec['waveform_networks'].items()}
+    models = spec.get('models', MODELS)
+    files = (config, *_source_files())
+    if 'reference_run' in spec:
+        prepared = gtca_reference(spec)
+        package = root/'src/ultra_speed_decoding'
+        files += (root/'scripts/elbow_cross_dataset.py', *(package/f'{name}.py' for name in (
+            'temporal_components', 'gtca_losses', 'gtca_loss_search', 'structured_trial_losses',
+            'raw_ablation', 'training', 'evaluation')))
+    else:
+        spec['networks'] = {name:read_json(root/path)['network'] for name,path in spec['waveform_networks'].items()}
+        prepared = output/'folds'/'manifest.json'
+        if not prepared.is_file():
+            prepare(root/spec['preparation'],output=prepared.parent,waveform=True)
     archived = root/spec['frozen_reference']
-    prepared = output/'folds'/'manifest.json'
-    if not prepared.is_file():
-        prepare(root/spec['preparation'],output=prepared.parent,waveform=True)
     confirm_fold_identity(prepared,archived)
     manifest = read_json(prepared)
-    files = (config, *_source_files())
     identity = dict(config=spec,code={p.resolve().relative_to(root).as_posix():sha256(p) for p in files},
                     prepared_sha256=sha256(prepared),frozen_reference_sha256=sha256(archived),
                     torch=str(torch.__version__),device=torch.cuda.get_device_name())
     jobs = [(subject,fold,condition,name,seed) for subject,folds in manifest['subjects'].items()
-            for fold in folds for condition,name,seed in product(manifest['config']['conditions'],MODELS,spec['seeds'])]
+            for fold in folds for condition,name,seed in product(manifest['config']['conditions'],models,spec['seeds'])]
     plan = output/'plan.json'
     complete = output/'complete.json'
     if complete.exists():
@@ -187,7 +230,7 @@ def run_study(config, run_id, workers, *, check=False):
         spec['training'] = {**spec['training'],'updates':55}
         from tempfile import TemporaryDirectory
         with TemporaryDirectory(prefix='elbow_first_stage_smoke_') as tmp:
-            for name in MODELS:
+            for name in models:
                 job=(next(iter(manifest['subjects'])),'1','mixed',name,spec['seeds'][0])
                 _,result=fit_one(prepared,Path(tmp),spec,job)
                 print('Smoke',*job,result['selected_step'],flush=True)
