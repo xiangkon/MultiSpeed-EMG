@@ -1,0 +1,15 @@
+{
+  "version": "gtca_mse_structure_v1",
+  "paired_run": "outputs/gtca_l13_ablations/l13_5k_v1_20261226",
+  "protocol": "configs/gtca_ablations.json",
+  "training": "mixed only, direct rad/s, all groups use MSE over 64 windows",
+  "control": "Full is the paired A5 with matched input statistics",
+  "variants": ["A1", "A2", "A3", "A4"],
+  "loss": "MSE",
+  "updates": 5000,
+  "validation_interval": 50,
+  "selection": "first minimum of equal-speed validation MSE",
+  "bootstrap": 10000,
+  "statistics_seed": 20261221,
+  "correction": "Two-sided paired exact Wilcoxon, Holm over 20 contrasts per metric, separately for structure and interaction"
+}

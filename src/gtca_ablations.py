@@ -118,10 +118,10 @@ def selected(z, group):
     return step, state, best
 
 
-def audit(z, s, k, group, plan):
+def audit(z, s, k, group, plan, *, expected_loss=None):
     draws, _, mean, scale = plan
     hist = np.asarray(z['history'][:100], dtype=float)
-    code = 'MSE' if group == 'A5' else DEFAULT_LOSS
+    code = expected_loss or ('MSE' if group == 'A5' else DEFAULT_LOSS)
     old_mse = group == 'A5' and 'states' in z
     digest = z['prefix_sha256'] if old_mse else z['schedule_sha256']
     if ((z['subject'], z['seed'], archived_loss(z['loss'])) != (s, k, code) or digest != array_hash(draws)
@@ -139,8 +139,8 @@ def audit(z, s, k, group, plan):
     return step, state, best
 
 
-def validate(net, z, s, k, group, plan, part, speeds, name):
-    step, state, best = audit(z, s, k, group, plan)
+def validate(net, z, s, k, group, plan, part, speeds, name, *, expected_loss=None):
+    step, state, best = audit(z, s, k, group, plan, expected_loss=expected_loss)
     preds = predict(net, state, part, speeds, 1., name)
     mse = np.array([scores(part[v]['y'], preds[v])['rmse']**2 for v in speeds])
     np.testing.assert_allclose(mse, best[3:], rtol=1e-5, atol=1e-7)
