@@ -90,7 +90,8 @@ def balance(losses,params):
     return (losses.detach()*weights).sum(),weights,norms
 
 
-def fit(name,s,code,k,data,cfg,speeds,paired,refs,*,factory=None,direct=False,mixed_loss=None):
+def fit(name,s,code,k,data,cfg,speeds,paired,refs,*,factory=None,direct=False,mixed_loss=None,
+        mlp=False):
     torch.manual_seed(k)
     draws,digest,mean,scale = paired
     q = cfg['target_scale_rad_s']
@@ -102,11 +103,13 @@ def fit(name,s,code,k,data,cfg,speeds,paired,refs,*,factory=None,direct=False,mi
     params = tuple(net.parameters())
     if factory is None:
         assert sum(p.numel() for p in params)==62341
-    optimizer = torch.optim.Adam(params,lr=cfg['waveform_lr'],capturable=True,fused=True)
+    optimizer = torch.optim.Adam(params,lr=cfg['mlp_lr' if mlp else 'waveform_lr'],capturable=True,fused=True)
     def tensor(x):
         return torch.as_tensor(x,dtype=torch.float32,device='cuda')
     def batch(part):
-        return [tensor(np.concatenate([data[part][v][field] for v in speeds])) for field in ('x','y')]
+        x, y = [tensor(np.concatenate([data[part][v][field] for v in speeds]))
+                for field in ('features' if mlp else 'x', 'y')]
+        return ((x-tensor(mean))/tensor(scale) if mlp else x), y
     x,y = batch('train')
     vx,vy = batch('val')
     counts = [len(data['val'][v]['y']) for v in speeds]
@@ -137,7 +140,8 @@ def fit(name,s,code,k,data,cfg,speeds,paired,refs,*,factory=None,direct=False,mi
         else:
             value = objective(code,mse,rms,reference) if mixed_loss is None else mixed_loss(code,mse,reference,err)
             value.backward()
-        torch.nn.utils.clip_grad_norm_(params,cfg['waveform_gradient_clip'])
+        if not mlp:
+            torch.nn.utils.clip_grad_norm_(params,cfg['waveform_gradient_clip'])
         optimizer.step()
         total.add_(value.detach())
         counter.add_(1)

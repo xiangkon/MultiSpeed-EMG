@@ -50,7 +50,8 @@ def bham_blocks(s,v,cfg):
             for c in group:
                 i,k = np.searchsorted(t,[c['start'],c['end']])
                 parts.append(bd.windows(t[i:k],e[i:k][:,ch],j[i:k,list(j.attrs['Columns']).index('Velocity')],[c],cfg))
-            yield dict(x=np.concatenate([r['x'] for r in parts]),y=np.concatenate([r['y'] for r in parts])),[c['cycle'] for c in group]
+            yield {key: np.concatenate([r[key] for r in parts])
+                   for key in ('x', 'features', 'y')}, [c['cycle'] for c in group]
 
 
 def ultra_blocks(s,v,ds):
@@ -71,7 +72,7 @@ def ultra_blocks(s,v,ds):
         signal = sosfiltfilt(sos,raw[mask,:2]*1e6,axis=0)
         starts = np.searchsorted(t[mask],block['time']-1e-8)-400
         x = np.lib.stride_tricks.sliding_window_view(signal,400,axis=0)[starts]
-        yield dict(x=x.astype('f'),y=block['y']),[start,end]
+        yield dict(x=x.astype('f'),features=block['x'],y=block['y']),[start,end]
 
 
 def factory(name,channels):
